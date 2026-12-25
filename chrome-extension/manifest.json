@@ -1,0 +1,16 @@
+{
+  "manifest_version": 3,
+  "name": "缪缪世家 · 一键导号助手",
+  "version": "1.0.1",
+  "description": "仅读取当前浏览器的 muse.ai Cookie 并推送到本机「缪缪世家」(127.0.0.1)，零第三方上传。",
+  "permissions": ["cookies", "storage"],
+  "host_permissions": [
+    "https://muse.ai/*",
+    "https://*.muse.ai/*",
+    "http://127.0.0.1/*"
+  ],
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "一键导入当前 Muse 号到「缪缪世家」"
+  }
+}

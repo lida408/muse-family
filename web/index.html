@@ -1,0 +1,747 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="light">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="musehub-token" content="__MUSEHUB_UI_TOKEN__" />
+  <title>缪缪世家</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 120'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='16' y1='8' x2='104' y2='112' gradientUnits='userSpaceOnUse'%3E%3Cstop offset='0%25' stop-color='%23E58561'/%3E%3Cstop offset='54%25' stop-color='%23C96240'/%3E%3Cstop offset='100%25' stop-color='%23A6482A'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect x='4' y='4' width='112' height='112' rx='30' fill='url(%23g)'/%3E%3Cpath d='M21 51C25.5 46 29.5 43.5 31 48.5L29.5 80C29.5 64 38 39 48.5 39C56.5 39 59.5 46 58.2 58L56.5 80C56.5 63.5 66 39 76.5 39C84.5 39 87.5 46.2 86.2 58.5L84.8 74.5C84.2 81 89.2 84.5 96.5 79.5' fill='none' stroke='%23FFFDF9' stroke-width='10.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="/style.css" />
+</head>
+<body>
+  <div class="shell">
+    <!-- Claude-inspired Warm Linen Sidebar -->
+    <aside class="sidebar">
+      <div class="brand-row">
+        <div class="brand-seal" aria-label="缪缪世家 Logo">
+          <svg viewBox="0 0 120 120" fill="none" aria-hidden="true">
+            <path d="M19 51C24 45.5 28.5 43 30 48.5L28.5 81C28.5 64 37.5 38.5 48.5 38.5C56.5 38.5 59.8 46 58.4 58.5L56.5 81C56.5 63.5 66.2 38.5 77 38.5C85.2 38.5 88.2 46 86.8 58.5L85.4 75C84.8 81.8 90 85.2 98 80" stroke="currentColor" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </div>
+        <div class="brand-copy">
+          <div class="brand-name">缪缪世家</div>
+        </div>
+      </div>
+
+      <button class="new-task-btn" id="btn-new-dispatch">
+        <span class="plus-circle"><svg class="ic ic-xs" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg></span>
+        <span>新建派单</span>
+      </button>
+
+      <nav class="side-nav">
+        <button class="side-link active" data-view="home">
+          <span class="ico"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l2.2 5.8L20 11l-5.8 2.2L12 19l-2.2-5.8L4 11l5.8-2.2L12 3z"/><path d="M19 3v3M20.5 4.5h-3"/></svg></span><span>工作台</span>
+        </button>
+        <button class="side-link" data-view="members">
+          <span class="ico"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg></span><span>家族成员</span>
+          <span class="side-count" id="nav-acc-count">0</span>
+        </button>
+        <button class="side-link" data-view="approvals">
+          <span class="ico"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/><line x1="4" y1="22" x2="4" y2="15"/></svg></span><span>人工介入</span>
+          <span class="side-count accent hidden" id="nav-approval-count">0</span>
+        </button>
+        <button class="side-link" data-view="settings">
+          <span class="ico"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="1" y1="14" x2="7" y2="14"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="17" y1="16" x2="23" y2="16"/></svg></span><span>网络与设置</span>
+        </button>
+      </nav>
+
+      <div class="side-section">
+        <div class="side-section-title">快捷单聊</div>
+        <div id="side-quick-members" class="side-list side-quick-scroll"></div>
+      </div>
+
+      <div class="side-section side-recents-wrap">
+        <div class="side-section-title">最近任务记录</div>
+        <div id="side-recent-batches" class="side-list"></div>
+      </div>
+
+      <div class="side-footer">
+        <div class="sse-pill" id="sse-status">
+          <span class="dot"></span>
+          <span>连接中</span>
+        </div>
+        <button class="theme-btn" id="btn-theme-toggle" title="切换暖纸 / 暖炭主题">深色</button>
+      </div>
+    </aside>
+
+    <!-- Main Parchment Canvas -->
+    <main class="canvas">
+      <div id="intervention-banner" class="intervention-banner hidden"></div>
+      <div id="notice-pill" class="notice-pill hidden"></div>
+      <div id="toast-root" class="toast-root"></div>
+
+      <!-- VIEW 1: CLAUDE-STYLE CENTERED WORKBENCH -->
+      <section class="view active" id="view-home">
+        <div class="home-center">
+          <div class="hero-emblem" aria-label="缪缪世家 Emblem">
+            <svg viewBox="0 0 120 120" fill="none" aria-hidden="true">
+              <path d="M19 51C24 45.5 28.5 43 30 48.5L28.5 81C28.5 64 37.5 38.5 48.5 38.5C56.5 38.5 59.8 46 58.4 58.5L56.5 81C56.5 63.5 66.2 38.5 77 38.5C85.2 38.5 88.2 46 86.8 58.5L85.4 75C84.8 81.8 90 85.2 98 80" stroke="currentColor" stroke-width="10.5" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </div>
+          <h1 class="hero-title" id="hero-greeting">缪缪世家</h1>
+          <p class="hero-sub" id="hero-subtitle">正在同步家族成员与实时额度…</p>
+
+          <!-- Signature Claude Composer Card -->
+          <div class="composer-card" id="home-composer-card">
+            <textarea
+              id="home-prompt"
+              class="composer-textarea"
+              rows="3"
+              placeholder="给缪缪世家下达指令，或直接把 Word / PDF / Excel / 图片拖到这里…（⌘ + Enter 发送）"
+            ></textarea>
+
+            <!-- Attached Reference Images (for Video / Image / File tasks) -->
+            <div id="home-attach-bar" class="attach-strip hidden"></div>
+
+            <!-- Expandable Captain Mode Controls -->
+            <div id="home-captain-bar" class="captain-drawer hidden">
+              <div class="captain-bar-row">
+                <label class="chk-inline">
+                  <svg class="ic ic-accent" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M3 18h18l-1.5-10-4.5 4-3-6-3 6-4.5-4L3 18z"/><line x1="4" y1="21" x2="20" y2="21"/></svg>
+                  <strong>队长</strong>
+                  <select id="home-captain-select" class="select-pill"></select>
+                </label>
+                <label class="chk-inline">
+                  自动巡检纠偏
+                  <select id="home-captain-rounds" class="select-pill">
+                    <option value="1" selected>最多 1 轮（推荐）</option>
+                    <option value="2">最多 2 轮</option>
+                    <option value="0">0 轮（拆解 + 汇总）</option>
+                  </select>
+                </label>
+                <label class="chk-inline" title="勾选后先查看队长的拆解分工与命名规则，确认后再发兵">
+                  <input type="checkbox" id="home-captain-confirm" /> 先看队长拆解再发兵
+                </label>
+              </div>
+              <div class="captain-bar-hint">
+                队长自主统筹命名与分工（绝不反问你）→ 并发派发给各隔离队员 → 自动巡检纠偏 → 评分标星采纳并出具总报告。
+              </div>
+            </div>
+
+            <!-- Expandable Shard List -->
+            <div id="home-shard-wrap" class="shard-drawer hidden">
+              <div class="shard-head">
+                <span>分片任务清单（每行一条，模板中可用 <code>{{item}}</code> 引用）</span>
+                <span class="muted small tnum" id="home-shard-count">0 条</span>
+              </div>
+              <textarea
+                id="home-shard-items"
+                class="shard-textarea"
+                rows="4"
+                placeholder="选题 1：AI 短剧开场 3 秒钩子&#10;选题 2：跨境爆品详情页卖点拆解&#10;选题 3：科技发布会海报视觉描述"
+              ></textarea>
+            </div>
+
+            <!-- Subtle Advanced Options Popover -->
+            <div id="home-opts-bar" class="opts-drawer hidden">
+              <div class="opts-row">
+                <input id="home-batch-title" class="field-sm" placeholder="批次名称（可选，留空自动命名）" />
+                <label class="chk-inline"><input type="checkbox" id="home-opt-isolated" checked /> 隔离旁聊（不污染主对话）</label>
+                <label class="chk-inline"><input type="checkbox" id="home-opt-media" checked /> 自动下载图片/视频成品</label>
+                <label class="chk-inline" title="多号并行时每个号自动随机错开几秒启动，避免同一毫秒齐撞网关触发风控"><input type="checkbox" id="home-opt-stagger" checked /> <svg class="ic ic-xs ic-accent" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg> 错峰防风控 <input id="home-opt-stagger-sec" type="number" class="num-xs tnum" value="3" min="0" max="15" /> 秒</label>
+                <label class="chk-inline" title="限制同时运行的最大账号数，像真人轮班一样平滑跑完（填 0 表示不限制）">并发上限 <input id="home-opt-max-conc" type="number" class="num-xs tnum" value="5" min="0" max="50" /> 个</label>
+                <label class="chk-inline">超时 <input id="home-opt-wait" type="number" class="num-xs tnum" value="240" min="30" max="900" /> 秒</label>
+                <button type="button" class="text-btn" id="btn-home-dryrun">预演计划</button>
+              </div>
+              <pre id="home-dryrun-out" class="code-box hidden"></pre>
+            </div>
+
+            <!-- Clean Single-Row Composer Bottom Bar -->
+            <div class="composer-bar">
+              <div class="composer-left">
+                <!-- Sleek Member Selector Dropdown Trigger -->
+                <div class="popover-anchor">
+                  <button type="button" class="selector-trigger" id="btn-member-popover">
+                    <span class="p-dot"></span>
+                    <span id="member-trigger-label">选择成员</span>
+                    <span class="caret"><svg class="ic ic-xs" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg></span>
+                  </button>
+                  <div id="member-popover" class="member-popover hidden">
+                    <div class="pop-head">
+                      <span class="pop-title">选择派单成员</span>
+                      <div class="pop-quick" id="pop-group-actions"></div>
+                    </div>
+                    <div class="pop-grid" id="pop-member-grid"></div>
+                  </div>
+                </div>
+
+                <!-- Video / Image Creation Toggle + Universal File/Document Attachment + Anti-Question -->
+                <button type="button" class="toggle-chip" id="btn-home-media-mode" title="开启后延长等待至视频/图片成品渲染落盘">
+                  <svg class="ic ic-xs" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="16" rx="2.5"/><path d="M7 4v16M17 4v16M2 12h20"/></svg>
+                  <span>视频 / 出图</span>
+                </button>
+                <input type="file" id="home-file-input" multiple class="hidden" />
+                <button type="button" class="toggle-chip" id="btn-home-attach" title="支持上传 Word / Excel / PDF / PPT / TXT / 图片 / 视频等任意文件，也可直接拖入输入框">
+                  <svg class="ic ic-xs" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48"/></svg>
+                  <span>附件</span>
+                </button>
+                <button type="button" class="toggle-chip active" id="btn-home-anti-q" title="自动在指令末尾附加「防反问直出」约束，减少多号齐刷刷反问确认">
+                  <svg class="ic ic-xs" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+                  <span>防反问</span>
+                </button>
+              </div>
+
+              <div class="composer-right">
+                <div class="mode-pills" id="home-mode-pills">
+                  <button type="button" class="mode-pill active" data-mode="broadcast" title="同一指令并发发给全部选中成员">并发</button>
+                  <button type="button" class="mode-pill" data-mode="shard" title="多行清单自动分片给空闲成员并行跑">分片</button>
+                  <button type="button" class="mode-pill" data-mode="least_busy" title="自动挑空闲且剩余额度最高的成员">挑高额</button>
+                  <button type="button" class="mode-pill" data-mode="captain" title="由一位队长全权统筹命名、拆活派单、巡检纠偏并出总报告"><svg class="ic ic-xs" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M3 18h18l-1.5-10-4.5 4-3-6-3 6-4.5-4L3 18z"/><line x1="4" y1="21" x2="20" y2="21"/></svg><span>队长</span></button>
+                </div>
+                <button type="button" class="circle-ghost" id="btn-home-opts" title="高级选项（隔离旁聊 / 并发上限 / 错峰 / 预演）"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.604.852.997 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button>
+                <button type="button" class="send-circle" id="btn-home-send" title="派发任务 (⌘+Enter)"><svg class="ic ic-md" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="19" x2="12" y2="5"/><polyline points="6 11 12 5 18 11"/></svg></button>
+              </div>
+            </div>
+
+            <!-- Real-time Pre-Flight Guard Summary -->
+            <div id="home-preflight-bar" class="preflight-bar"></div>
+          </div>
+
+          <!-- Dynamic Community & Custom Prompt Presets -->
+          <div class="starter-row" id="home-starters"></div>
+        </div>
+      </section>
+
+      <!-- VIEW 2: BATCH COMMAND CENTER + MEDIA GALLERY + GROUP REPLY DOCK -->
+      <section class="view" id="view-batch">
+        <div class="batch-layout">
+          <div class="batch-scroll" id="batch-scroll">
+            <div class="editorial-wrap">
+              <div id="batch-detail-root"></div>
+            </div>
+          </div>
+
+          <div class="batch-dock hidden" id="batch-reply-dock">
+            <div class="batch-dock-inner">
+              <div class="batch-dock-top">
+                <span class="batch-dock-status" id="batch-dock-status">勾选上方卡片即可向多位成员统一回话（保留各自上下文）</span>
+                <div class="btn-group">
+                  <button type="button" class="group-pill" id="btn-dock-pick-waiting">勾选全部「等你拍板」</button>
+                  <button type="button" class="group-pill" id="btn-dock-pick-done">全选可追问</button>
+                  <button type="button" class="group-pill" id="btn-dock-clear">清空</button>
+                </div>
+              </div>
+              <div id="batch-quick-replies" class="quick-reply-strip"></div>
+              <div class="composer-card compact" id="batch-reply-card">
+                <textarea
+                  id="batch-reply-input"
+                  class="composer-textarea"
+                  rows="2"
+                  placeholder="对已勾选的成员统一回话、拍板或纠偏，也可直接拖入新文件…（⌘ + Enter 并发追问）"
+                ></textarea>
+                <div id="batch-reply-attach-bar" class="attach-strip hidden"></div>
+                <div class="composer-bar">
+                  <div class="composer-left">
+                    <input type="file" id="batch-reply-file-input" multiple class="hidden" />
+                    <button type="button" class="pill-btn" id="btn-batch-reply-attach"><svg class="ic ic-xs" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48"/></svg><span>附新文件</span></button>
+                    <button type="button" class="toggle-chip" id="btn-batch-reply-media" title="开启后延长等待至视频/图片成片落盘"><svg class="ic ic-xs" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="16" rx="2.5"/><path d="M7 4v16M17 4v16M2 12h20"/></svg><span>等出片</span></button>
+                  </div>
+                  <div class="composer-right">
+                    <button type="button" class="btn-warm-primary btn-sm" id="btn-batch-reply-send">统一追问</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- VIEW 3: DIRECT 1-ON-1 CHAT -->
+      <section class="view" id="view-chat">
+        <div class="chat-layout">
+          <header class="chat-header">
+            <div class="chat-who">
+              <div class="avatar-sm" id="chat-avatar">缪</div>
+              <div>
+                <div class="chat-who-name" id="chat-active-title">选择成员</div>
+                <div class="chat-who-meta" id="chat-active-meta"></div>
+              </div>
+            </div>
+            <div class="chat-tools">
+              <select id="chat-session-select" class="select-pill">
+                <option value="">主对话</option>
+              </select>
+              <button class="pill-btn" id="btn-chat-new-thread">+ 新旁聊</button>
+              <button class="pill-btn" id="btn-chat-sync">同步历史</button>
+              <button class="pill-btn" id="btn-chat-computer">云电脑状态</button>
+              <button class="pill-btn" id="btn-chat-open-chrome">独立 Chrome</button>
+            </div>
+          </header>
+
+          <div class="chat-scroll" id="chat-messages">
+            <div class="empty-soft">从左侧「快捷单聊」选择一位家族成员即可开始对话。</div>
+          </div>
+
+          <div id="chat-progress-bar" class="chat-thinking hidden"></div>
+
+          <div class="chat-dock">
+            <div class="composer-card compact" id="chat-composer-card">
+              <textarea
+                id="chat-input"
+                class="composer-textarea"
+                rows="2"
+                placeholder="对当前成员说话，或直接拖入文档/图片/视频…（⌘ + Enter 发送）"
+              ></textarea>
+              <div id="chat-attach-bar" class="attach-strip hidden"></div>
+              <div class="composer-bar">
+                <div class="composer-left">
+                  <input type="file" id="chat-file-input" multiple class="hidden" />
+                  <button type="button" class="pill-btn" id="btn-chat-attach" title="支持 Word / Excel / PDF / PPT / TXT / 图片 / 视频等任意文件"><svg class="ic ic-xs" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48"/></svg><span>文件 / 附件</span></button>
+                </div>
+                <div class="composer-right">
+                  <button type="button" class="send-circle" id="btn-chat-send" title="发送 (⌘+Enter)"><svg class="ic ic-md" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="19" x2="12" y2="5"/><polyline points="6 11 12 5 18 11"/></svg></button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- VIEW 4: FAMILY MEMBERS ROSTER -->
+      <section class="view" id="view-members">
+        <div class="page-wrap">
+          <header class="clean-header">
+            <div>
+              <h1 class="serif-h1">家族成员</h1>
+              <p class="muted">实时展示官方 Muse 周余量、附赠多少亿 Token 与独立地区 · 坏号或退入预备役，历史工作与成片 100% 保留</p>
+            </div>
+            <div class="btn-group">
+              <button class="btn-warm-primary" id="btn-open-add-account">+ 新增成员</button>
+              <button class="btn-warm" id="btn-open-batch-import">批量导入 (.txt)</button>
+              <button class="btn-warm" id="btn-refresh-quotas">刷新全员额度</button>
+              <button class="btn-warm-ghost" id="btn-check-all">全员测活</button>
+            </div>
+          </header>
+
+          <div class="kpi-strip">
+            <div class="kpi-item">
+              <span class="kpi-label">正式编队 / 预备役</span>
+              <span class="kpi-num tnum" id="st-total">0</span>
+            </div>
+            <div class="kpi-item">
+              <span class="kpi-label">正式在线 / 就绪</span>
+              <span class="kpi-num ok tnum" id="st-ready">0</span>
+            </div>
+            <div class="kpi-item">
+              <span class="kpi-label">正式可用赠额 (Token)</span>
+              <span class="kpi-num accent tnum" id="st-avg-quota">—</span>
+            </div>
+            <div class="kpi-item">
+              <span class="kpi-label">可用独立端口</span>
+              <span class="kpi-num tnum" id="st-proxies">0</span>
+            </div>
+          </div>
+
+          <div class="filter-bar">
+            <div class="role-tabs" id="member-role-tabs">
+              <button type="button" class="role-tab active" data-role-tab="active">正式编队 (<span id="cnt-role-active" class="tnum">0</span>)</button>
+              <button type="button" class="role-tab" data-role-tab="flagged"><svg class="ic ic-xs" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9.5"/><circle cx="12" cy="12" r="4"/><line x1="4.93" y1="4.93" x2="9.17" y2="9.17"/><line x1="14.83" y1="14.83" x2="19.07" y2="19.07"/><line x1="14.83" y1="9.17" x2="19.07" y2="4.93"/><line x1="4.93" y1="19.07" x2="9.17" y2="14.83"/></svg><span>待复活</span> (<span id="cnt-role-flagged" class="tnum">0</span>)</button>
+              <button type="button" class="role-tab" data-role-tab="reserve"><svg class="ic ic-xs" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg><span>预备役</span> (<span id="cnt-role-reserve" class="tnum">0</span>)</button>
+              <button type="button" class="role-tab" data-role-tab="all">全部 (<span id="cnt-role-all" class="tnum">0</span>)</button>
+            </div>
+            <input id="acc-search" class="clean-input" placeholder="搜索编号、昵称、分组、地区或 Token 标注…" />
+            <select id="acc-group-filter" class="clean-input select-auto">
+              <option value="">全部分组</option>
+            </select>
+            <button class="btn-warm-ghost" id="btn-auto-assign-proxies">按地区分配代理</button>
+          </div>
+
+          <div id="revival-banner" class="revival-banner hidden"></div>
+          <div id="accounts-grid" class="members-grid"></div>
+        </div>
+      </section>
+
+      <!-- VIEW 5: UNIFIED HUMAN INTERVENTION CENTER (APPROVALS + SECURE INPUT CARDS + SNAPSHOTS) -->
+      <section class="view" id="view-approvals">
+        <div class="page-wrap">
+          <header class="clean-header">
+            <div>
+              <h1 class="serif-h1">人工介入中心</h1>
+              <p class="muted" id="approvals-sync-meta">审批一键放行；安全输入卡直接在当前页面弹窗内经 Noise 加密通道直达该号云端保险库，无需新开窗口</p>
+            </div>
+            <div class="btn-group">
+              <button class="btn-warm-ghost" id="btn-goto-prefills"><svg class="ic ic-xs" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="11" width="16" height="10" rx="2.5"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg><span>管理预填本</span></button>
+              <button class="btn-warm-primary" id="btn-approvals-refresh"><svg class="ic ic-xs" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 16h5v5"/></svg><span>立即重扫</span></button>
+              <button class="btn-warm hidden" id="btn-approvals-allow-all">批准全部审批</button>
+            </div>
+          </header>
+
+          <div id="approvals-root" class="approvals-list">
+            <div class="warm-card empty-soft">点击右上角「扫描全部待处理」，立即汇总全员待审批操作与安全输入卡。</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- VIEW 6: NETWORK & SETTINGS -->
+      <section class="view" id="view-settings">
+        <div class="page-wrap">
+          <header class="clean-header">
+            <div>
+              <h1 class="serif-h1">网络与设置</h1>
+              <p class="muted">独立代理池、Clash Verge 副进程多端口分流、以及 MCP / 本机 API 联动</p>
+            </div>
+            <div class="subtab-bar" id="settings-subtabs">
+              <button class="subtab-btn active" data-subtab="network">代理池 &amp; Clash 分流</button>
+              <button class="subtab-btn" data-subtab="prefills">预填本 &amp; 模板</button>
+              <button class="subtab-btn" data-subtab="mcp">安全 &amp; MCP 联动</button>
+            </div>
+          </header>
+
+          <div class="subtab-pane active" id="subtab-network">
+            <div class="warm-card clash-card">
+              <div class="card-head-row">
+                <div>
+                  <h3>Clash Verge 独立多端口分流</h3>
+                  <p class="hint" id="clash-status-line">正在检测本机 Clash Verge 内核…</p>
+                </div>
+                <div class="btn-group">
+                  <button class="btn-warm-ghost btn-sm" id="btn-clash-scan">重新扫描</button>
+                  <button class="btn-warm-primary btn-sm" id="btn-clash-start">启动多端口</button>
+                  <button class="btn-warm-danger btn-sm hidden" id="btn-clash-stop">停止分流</button>
+                </div>
+              </div>
+
+              <div class="clash-grid">
+                <div>
+                  <label class="f-label">选择订阅配置（只读，不改动主 Clash Verge）</label>
+                  <select id="clash-profile-select" class="clean-input">
+                    <option value="">正在扫描…</option>
+                  </select>
+                </div>
+                <div>
+                  <label class="f-label">起始端口</label>
+                  <input id="clash-base-port" type="number" class="clean-input tnum" value="17901" min="1024" max="59000" />
+                </div>
+                <div>
+                  <label class="f-label">拆出数量（0 = 全部）</label>
+                  <input id="clash-max-nodes" type="number" class="clean-input tnum" value="0" min="0" max="500" />
+                </div>
+              </div>
+
+              <div class="inline-checks">
+                <label class="chk-inline"><input type="checkbox" id="clash-sync-pool" checked /> 启动后写入下方代理池</label>
+                <label class="chk-inline"><input type="checkbox" id="clash-auto-assign" /> 同时按地区分配给批量成员</label>
+              </div>
+              <p class="hint">安全边界：仅监听 <code>127.0.0.1</code>、关闭 TUN/LAN、顺着主路由转发；<strong>仅限 Muse 批量号使用，严禁将 Claude / OpenAI / 主力美区号挂到副端口</strong>。</p>
+              <div id="clash-nodes-preview" class="chips-box hidden"></div>
+            </div>
+
+            <div class="two-col-grid">
+              <div class="warm-card">
+                <h3>手动批量添加代理</h3>
+                <p class="hint">支持 <code>http://</code>、<code>https://</code>、<code>socks5://</code>（自动升级 <code>socks5h://</code> 防 DNS 泄漏）。每行一条，支持 <code>名称 | 代理地址</code>。</p>
+                <div class="preset-row" id="proxy-presets"></div>
+                <textarea id="proxy-bulk-input" class="clean-input textarea mono" rows="6" placeholder="日本节点 | socks5://user:pass@host:port"></textarea>
+                <div class="card-foot-end">
+                  <button class="btn-warm-ghost btn-sm" id="btn-proxy-test-draft">测试第一行</button>
+                  <button class="btn-warm-primary btn-sm" id="btn-proxy-import">加入代理池</button>
+                </div>
+                <div id="proxy-test-out" class="hint"></div>
+              </div>
+
+              <div class="warm-card">
+                <div class="card-head-row">
+                  <h3>独立代理池 (<span id="pool-count-label" class="tnum">0</span>)</h3>
+                  <div class="btn-group">
+                    <button class="btn-warm-ghost btn-sm" id="btn-proxies-test-all">批量测出口</button>
+                    <button class="btn-warm btn-sm" id="btn-auto-assign-proxies-2">按地区分配</button>
+                  </div>
+                </div>
+                <div id="proxies-list" class="proxies-scroll"></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="subtab-pane" id="subtab-prefills">
+            <div class="two-col-grid">
+              <div class="warm-card">
+                <h3 style="display:flex;align-items:center;gap:7px"><svg class="ic ic-accent" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="11" width="16" height="10" rx="2.5"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>本机加密安全登录预填本</h3>
+                <p class="hint">采用本机 <code>AES-256-GCM + macOS Keychain</code> 加密存储；安全输入卡弹出时按站点域名自动推荐，点一下预填、你确认后再提交，再也不用手忙脚乱翻记事本。</p>
+                <div class="two-col-tight">
+                  <div>
+                    <label class="f-label">档案名称</label>
+                    <input id="pf-label" class="clean-input" placeholder="如：CapCut 常用号" />
+                  </div>
+                  <div>
+                    <label class="f-label">匹配站点域名</label>
+                    <input id="pf-domain" class="clean-input mono" placeholder="如：capcut.com" />
+                  </div>
+                </div>
+                <div class="two-col-tight">
+                  <div>
+                    <label class="f-label">账号 / 邮箱</label>
+                    <input id="pf-user" class="clean-input" autocomplete="off" placeholder="登录邮箱或用户名" />
+                  </div>
+                  <div>
+                    <label class="f-label">密码（加密存储）</label>
+                    <input id="pf-pass" class="clean-input" type="password" autocomplete="new-password" placeholder="加密保存，列表不回显" />
+                  </div>
+                </div>
+                <div class="card-foot-end">
+                  <button type="button" class="btn-warm-primary btn-sm" id="btn-save-prefill">+ 存入本机加密预填本</button>
+                </div>
+                <div id="prefills-list" class="proxies-scroll" style="margin-top:6px"></div>
+              </div>
+
+              <div class="warm-card">
+                <h3 style="display:flex;align-items:center;gap:7px"><svg class="ic ic-accent" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>常用任务模板 &amp; 快捷回话</h3>
+                <p class="hint">已预置社区高阶玩法（Muse Video 2 导演模板、批量灌装 Skill、静默定时哨兵、Spaces 赛马与快捷群组回话），你也可以随时新增自己的高频模板。</p>
+                <div class="two-col-tight">
+                  <div>
+                    <label class="f-label">模板位置</label>
+                    <select id="pre-kind" class="clean-input">
+                      <option value="dispatch">工作台派单模板</option>
+                      <option value="followup">批次底部快捷回话</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label class="f-label">模板短标题</label>
+                    <input id="pre-title" class="clean-input" placeholder="如：爆款口播脚本" />
+                  </div>
+                </div>
+                <label class="f-label">模板正文（分片模式可用 <code>{{item}}</code>）</label>
+                <textarea id="pre-body" class="clean-input textarea" rows="3" placeholder="输入常用提示词或快捷回话内容…"></textarea>
+                <div class="card-foot-end">
+                  <button type="button" class="btn-warm-primary btn-sm" id="btn-save-preset">+ 保存模板</button>
+                </div>
+                <div id="presets-list" class="proxies-scroll" style="margin-top:6px"></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="subtab-pane" id="subtab-mcp">
+            <div class="two-col-grid">
+              <div class="warm-card">
+                <h3>本地隐私与安全核验</h3>
+                <ul class="audit-list" id="security-audit-list">
+                  <li>加载中…</li>
+                </ul>
+              </div>
+
+              <div class="warm-card">
+                <h3>本机 API Token（默认脱敏）</h3>
+                <p class="hint">仅限本机 <code>127.0.0.1</code> 脚本、Chrome 导号扩展或 MCP 使用。</p>
+                <div class="token-row">
+                  <input id="sec-api-token" class="clean-input mono" type="password" readonly />
+                  <button class="btn-warm-ghost btn-sm" id="btn-toggle-token">显示</button>
+                  <button class="btn-warm-ghost btn-sm" id="btn-copy-token">复制</button>
+                  <button class="btn-warm-danger btn-sm" id="btn-rotate-token">轮换</button>
+                </div>
+                <label class="f-label" style="margin-top:10px">REST 并发派单示例</label>
+                <pre class="code-box" id="sec-curl-example"></pre>
+              </div>
+            </div>
+
+            <div class="warm-card">
+              <div class="card-head-row">
+                <div>
+                  <h3>MCP Server 接入配置（Antigravity / Claude / Codex）</h3>
+                  <p class="hint">复制粘贴到 AI 客户端的 MCP 设置后，在任意项目里都能直接调度「缪缪世家」全部成员。</p>
+                </div>
+                <button class="btn-warm-primary btn-sm" id="btn-copy-mcp">复制 MCP 配置</button>
+              </div>
+              <pre class="code-box" id="sec-mcp-config"></pre>
+            </div>
+
+            <div class="warm-card">
+              <h3>Chrome 一键导号扩展（40 行纯源码）</h3>
+              <p class="hint">打开 Chrome → <code>chrome://extensions</code> → 打开右上角「开发者模式」→ 点「加载未打包的扩展程序」→ 选中本项目目录下的 <code>chrome-extension</code> 文件夹即可一键导入当前浏览器已登录的 Muse 号。</p>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- MODAL: ADD / EDIT MEMBER -->
+  <div id="modal-account" class="modal hidden">
+    <div class="modal-sheet">
+      <div class="modal-head">
+        <h3 id="modal-acc-title">新增家族成员</h3>
+        <button class="icon-close" data-close-modal="modal-account" aria-label="关闭"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
+      </div>
+      <div class="modal-body">
+        <input type="hidden" id="m-acc-id" />
+        <div class="two-col-tight">
+          <div>
+            <label class="f-label">成员编号 / 昵称</label>
+            <input id="m-acc-name" class="clean-input" placeholder="例如：01 / 主力号" />
+          </div>
+          <div>
+            <label class="f-label">分组</label>
+            <input id="m-acc-group" class="clean-input" value="批量军团" placeholder="例如：我的主力 / 批量军团" />
+          </div>
+        </div>
+
+        <label class="f-label">编队身份</label>
+        <select id="m-acc-pool-role" class="clean-input">
+          <option value="active">正式编队（参与日常派单与调度）</option>
+          <option value="reserve">预备役（暂不参战，随时更新或一键顶替坏号）</option>
+        </select>
+
+        <label class="f-label">Token / 套餐标注（可选，如「2 亿 Token」「Pro 账号」）</label>
+        <input id="m-acc-token-tag" class="clean-input" placeholder="留空则直接展示实时拉取的官方 Muse 剩余百分比" />
+
+        <label class="f-label">独立网络出口</label>
+        <select id="m-acc-proxy-mode" class="clean-input">
+          <option value="direct">直连（与主浏览器一致，适合主力号）</option>
+          <option value="pool">从独立代理池选择（适合批量隔离）</option>
+          <option value="custom">自定义代理地址</option>
+        </select>
+
+        <div id="m-acc-proxy-pool-wrap" class="hidden" style="margin-top:6px">
+          <select id="m-acc-proxy-id" class="clean-input"></select>
+        </div>
+
+        <div id="m-acc-proxy-custom-wrap" class="hidden" style="margin-top:6px">
+          <input id="m-acc-proxy-url" class="clean-input mono" placeholder="socks5://user:pass@host:port" />
+        </div>
+
+        <label class="f-label">Muse Cookie（可选：留空则保存后点「独立 Chrome」登录）</label>
+        <textarea id="m-acc-cookie" class="clean-input textarea mono" rows="3" placeholder="直接粘贴 hatch_sess 值 / Cookie 字符串 / JSON / cookies.txt"></textarea>
+
+        <label class="f-label">备注</label>
+        <input id="m-acc-notes" class="clean-input" placeholder="记录性格设定、擅长方向或邮箱…" />
+      </div>
+      <div class="modal-foot">
+        <button class="btn-warm-ghost" data-close-modal="modal-account">取消</button>
+        <button class="btn-warm-primary" id="btn-save-account">保存成员</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: BATCH IMPORT -->
+  <div id="modal-batch" class="modal hidden">
+    <div class="modal-sheet modal-wide">
+      <div class="modal-head">
+        <h3>批量导入家族成员（不限数量）</h3>
+        <button class="icon-close" data-close-modal="modal-batch" aria-label="关闭"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
+      </div>
+      <div class="modal-body">
+        <p class="hint">
+          原生支持你的 <code>.txt</code> 清单（<code>## 编号. 邮箱 / 状态 / 取件链接 / Cookie</code>）与 <code>.json</code>，自动顺延数字编号。导入「预备役」不会打扰正式编队，也不占独立端口；勾选「覆盖更新」可随时用新 <code>.txt</code> 批量刷新已有号的 Cookie。
+        </p>
+        <div class="two-col-tight">
+          <div>
+            <label class="f-label">导入编队</label>
+            <select id="m-batch-pool-role" class="clean-input">
+              <option value="reserve">导入到预备役（暂不参战，随时转正/顶替）</option>
+              <option value="active">导入到正式编队（立即参战）</option>
+            </select>
+          </div>
+          <div>
+            <label class="f-label">默认分组</label>
+            <input id="m-batch-group" class="clean-input" value="预备役" />
+          </div>
+        </div>
+        <div class="inline-checks">
+          <label class="chk-inline"><input type="checkbox" id="m-batch-auto-proxy" /> 正式入编时按地区打散分配独立代理池</label>
+          <label class="chk-inline"><input type="checkbox" id="m-batch-update-dup" checked /> 相同 Cookie 或邮箱时自动刷新登录态</label>
+        </div>
+        <div style="display:flex;align-items:center;gap:10px">
+          <input type="file" id="m-batch-file" accept=".txt,.json,.csv" class="hidden" />
+          <button type="button" class="btn-warm btn-sm" id="btn-batch-pick-file"><svg class="ic ic-xs" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg><span>选择 .txt / .json 文件载入</span></button>
+          <span class="muted small" id="m-batch-file-name">也可直接粘贴到下方文本框</span>
+        </div>
+        <textarea id="m-batch-text" class="clean-input textarea mono" rows="9" placeholder="直接选文件，或粘贴账号清单…"></textarea>
+        <div id="m-batch-result" class="hint"></div>
+      </div>
+      <div class="modal-foot">
+        <button class="btn-warm-ghost" data-close-modal="modal-batch">关闭</button>
+        <button class="btn-warm-primary" id="btn-do-batch-import">开始导入</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: IN-PLACE SECURE STORE INPUT (ZERO NEW WINDOW) -->
+  <div id="modal-secure-input" class="modal hidden">
+    <div class="modal-sheet">
+      <div class="modal-head">
+        <h3 id="sec-card-title">安全输入卡</h3>
+        <button class="icon-close" id="btn-close-secure-modal"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
+      </div>
+      <div class="modal-body">
+        <div class="secure-banner" style="margin-bottom:4px">
+          <div>
+            <strong id="sec-card-subtitle">安全登录</strong>
+            <div class="muted small mono" id="sec-card-url" style="margin-top:2px;word-break:break-all"></div>
+          </div>
+        </div>
+
+        <div id="sec-card-prefill-bar" class="prefill-bar hidden"></div>
+
+        <div id="sec-card-otp-wrap" class="hidden">
+          <label class="f-label" id="sec-card-otp-label">验证码</label>
+          <input id="sec-card-otp" class="clean-input mono" autocomplete="one-time-code" placeholder="输入收到的验证码…" />
+        </div>
+
+        <div id="sec-card-cred-wrap">
+          <label class="f-label" id="sec-card-user-label">账号 / 邮箱</label>
+          <input id="sec-card-user" class="clean-input" autocomplete="off" placeholder="输入账号或邮箱…" />
+
+          <label class="f-label" id="sec-card-pass-label" style="margin-top:8px">密码</label>
+          <div class="token-row">
+            <input id="sec-card-pass" class="clean-input" type="password" autocomplete="new-password" placeholder="输入密码…" />
+            <button type="button" class="btn-warm-ghost btn-sm" id="btn-sec-toggle-pass">显示</button>
+          </div>
+
+          <label class="chk-inline" style="margin-top:10px">
+            <input type="checkbox" id="sec-card-persist" checked /> 保存到该成员云端安全保险库（下次同站点自动复用）
+          </label>
+          <label class="chk-inline" style="margin-top:4px">
+            <input type="checkbox" id="sec-card-save-prefill" checked /> 同时存入本机加密预填本（下次任意成员同站点一键预填）
+          </label>
+        </div>
+
+        <p class="hint" style="margin-top:6px">
+          全程仅在内存经 Noise 端到端加密通道直达该成员的云主机保险库（<code>authd</code>），本机不写硬盘、不记日志、不进入聊天正文。
+        </p>
+      </div>
+      <div class="modal-foot">
+        <button type="button" class="btn-warm-ghost" id="btn-sec-fallback-chrome" style="margin-right:auto">改用独立 Chrome</button>
+        <button type="button" class="btn-warm-ghost" id="btn-cancel-secure-modal">取消</button>
+        <button type="button" class="btn-warm-primary" id="btn-submit-secure-input"><svg class="ic ic-xs" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="11" width="16" height="10" rx="2.5"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg><span>安全提交并继续</span></button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: ROUND-2 FOCUS QUEUE (INBOX ZERO ONE-BY-ONE HANDLER) -->
+  <div id="modal-focus-queue" class="modal hidden">
+    <div class="modal-sheet modal-focus">
+      <div class="modal-head">
+        <div style="display:flex;align-items:center;gap:10px;min-width:0">
+          <h3 id="fq-title" style="display:flex;align-items:center;gap:7px">逐个专注处理</h3>
+          <span class="tag-chip token tnum" id="fq-progress">1 / 1</span>
+        </div>
+        <div class="btn-group">
+          <button type="button" class="btn-warm-ghost btn-sm" id="btn-fq-prev">上一位</button>
+          <button type="button" class="btn-warm-ghost btn-sm" id="btn-fq-next">下一位</button>
+          <button type="button" class="icon-close" id="btn-fq-close"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
+        </div>
+      </div>
+      <div class="modal-body" id="fq-body"></div>
+      <div class="modal-foot" id="fq-foot"></div>
+    </div>
+  </div>
+
+  <!-- MODAL: GUIDED ACCOUNT REVIVAL ASSISTANT -->
+  <div id="modal-revive" class="modal hidden">
+    <div class="modal-sheet modal-wide">
+      <div class="modal-head">
+        <div style="display:flex;align-items:center;gap:10px;min-width:0">
+          <h3 id="rv-title" style="display:flex;align-items:center;gap:7px">复活向导</h3>
+          <span class="tag-chip token tnum" id="rv-progress"></span>
+        </div>
+        <div class="btn-group">
+          <button type="button" class="btn-warm-ghost btn-sm hidden" id="btn-rv-next">下一位待复活</button>
+          <button type="button" class="icon-close" id="btn-rv-close"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
+        </div>
+      </div>
+      <div class="modal-body" id="rv-body"></div>
+      <div class="modal-foot" id="rv-foot"></div>
+    </div>
+  </div>
+
+  <script type="module" src="/app.js"></script>
+</body>
+</html>
