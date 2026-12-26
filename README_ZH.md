@@ -24,6 +24,10 @@
 
 <img src="docs/images/workbench-captain.png" alt="缪缪世家工作台（队长带队模式）" width="100%" />
 
+<p>
+  <a href="https://github.com/lida408/muse-family/releases/tag/v1.0.0"><strong>观看 4 套风格官方宣传片（v1.0.0 Release · 中英 8 支 1080p 全收录）→</strong></a>
+</p>
+
 </div>
 
 ---

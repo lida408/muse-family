@@ -24,6 +24,10 @@
 
 <img src="docs/images/workbench-captain.png" alt="MuseFamily Workbench in Captain Mode" width="100%" />
 
+<p>
+  <a href="https://github.com/lida408/muse-family/releases/tag/v1.0.0"><strong>Watch the 4 Official Launch Films (v1.0.0 Release · EN &amp; 中文 · 8 Videos) →</strong></a>
+</p>
+
 </div>
 
 ---
