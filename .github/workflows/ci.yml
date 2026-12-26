@@ -27,6 +27,11 @@ jobs:
         with:
           python-version: '3.12'
 
+      - name: Setup isolated Python sidecar venv
+        run: |
+          python3 -m venv .venv
+          .venv/bin/pip install --quiet 'muse-cli>=0.3.34' 'curl-cffi>=0.17'
+
       - name: Syntax check all JS & MJS files
         run: |
           for f in server/*.mjs web/*.js tests/*.mjs chrome-extension/*.js; do
