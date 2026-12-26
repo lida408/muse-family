@@ -254,6 +254,9 @@ export class Store {
     if (!taskCols.includes('starred')) {
       this.db.exec(`ALTER TABLE tasks ADD COLUMN starred INTEGER NOT NULL DEFAULT 0;`);
     }
+    if (!taskCols.includes('resolved_input_ids_json')) {
+      this.db.exec(`ALTER TABLE tasks ADD COLUMN resolved_input_ids_json TEXT NOT NULL DEFAULT '[]';`);
+    }
 
     // Safe non-destructive migration: remove ON DELETE CASCADE from legacy messages table
     // so retiring or deleting a broken account NEVER destroys past chat logs or media records.
@@ -430,11 +433,26 @@ export class Store {
   }
 
   deleteProxy(id) {
-    // Also clear accounts referencing this pool proxy
-    this.db
-      .prepare(`UPDATE accounts SET proxy_mode = 'direct', proxy_id = NULL, proxy_masked = NULL WHERE proxy_id = ?`)
-      .run(id);
-    return this.db.prepare('DELETE FROM proxies WHERE id = ?').run(id).changes > 0;
+    // Fail-Closed: keep affected accounts in 'pool' mode with proxy_id=NULL so they NEVER silently fall back to direct IP
+    this.db.exec('BEGIN');
+    try {
+      this.db
+        .prepare(
+          `UPDATE accounts
+           SET proxy_id = NULL, proxy_masked = NULL, status = 'proxy_error',
+               status_detail = '关联代理节点已被删除，请重新绑定代理（Fail-Closed 已阻止回退直连）',
+               exit_ip = NULL, exit_region = NULL, exit_timezone = NULL, ip_type = NULL, isp_org = NULL,
+               updated_at = ?
+           WHERE proxy_id = ?`
+        )
+        .run(nowIso(), id);
+      const deleted = this.db.prepare('DELETE FROM proxies WHERE id = ?').run(id).changes > 0;
+      this.db.exec('COMMIT');
+      return deleted;
+    } catch (err) {
+      this.db.exec('ROLLBACK');
+      throw err;
+    }
   }
 
   // ---- Accounts ----
@@ -443,9 +461,20 @@ export class Store {
     if (!row) return null;
     let effectiveMasked = row.proxy_masked || null;
     let poolPx = null;
-    if (row.proxy_mode === 'pool' && row.proxy_id) {
-      poolPx = this.db.prepare('SELECT url_masked, label, exit_timezone, ip_type, isp_org FROM proxies WHERE id = ?').get(row.proxy_id);
-      if (poolPx) effectiveMasked = `${poolPx.label} (${poolPx.url_masked})`;
+    let proxyMissing = false;
+    if (row.proxy_mode === 'pool') {
+      if (row.proxy_id) {
+        poolPx = this.db.prepare('SELECT url_masked, label, exit_timezone, ip_type, isp_org FROM proxies WHERE id = ?').get(row.proxy_id);
+      }
+      if (poolPx) {
+        effectiveMasked = `${poolPx.label} (${poolPx.url_masked})`;
+      } else {
+        proxyMissing = true;
+        effectiveMasked = '代理已失效（已阻断直连）';
+      }
+    } else if (row.proxy_mode === 'custom' && !row.proxy_enc) {
+      proxyMissing = true;
+      effectiveMasked = '代理配置缺失（已阻断直连）';
     }
     return {
       id: row.id,
@@ -459,6 +488,7 @@ export class Store {
       proxy_mode: row.proxy_mode,
       proxy_id: row.proxy_id,
       proxy_masked: effectiveMasked,
+      proxy_missing: proxyMissing,
       exit_ip: row.exit_ip,
       exit_region: row.exit_region,
       exit_timezone: row.exit_timezone || poolPx?.exit_timezone || null,
@@ -497,14 +527,22 @@ export class Store {
     const row = this.db.prepare('SELECT * FROM accounts WHERE id = ?').get(id);
     if (!row) return null;
     let proxyUrl = null;
-    if (row.proxy_mode === 'custom' && row.proxy_enc) {
+    if (row.proxy_mode === 'custom') {
+      if (!row.proxy_enc) {
+        throw Object.assign(new Error('自定义代理配置缺失，请重新填写代理（Fail-Closed 已阻止回退直连）'), { code: 'PROXY_ERROR' });
+      }
       proxyUrl = this.vault.decrypt(row.proxy_enc);
-    } else if (row.proxy_mode === 'pool' && row.proxy_id) {
+    } else if (row.proxy_mode === 'pool') {
+      if (!row.proxy_id) {
+        throw Object.assign(new Error('关联的代理池节点已被删除或未绑定，请重新绑定代理（Fail-Closed 已阻止回退直连）'), { code: 'PROXY_ERROR' });
+      }
       const px = this.getProxySecret(row.proxy_id);
       if (!px) {
-        throw new Error('关联的代理池节点已被删除，请重新绑定代理（Fail-Closed 已阻止回退直连）');
+        throw Object.assign(new Error('关联的代理池节点已被删除，请重新绑定代理（Fail-Closed 已阻止回退直连）'), { code: 'PROXY_ERROR' });
       }
       proxyUrl = px.url;
+    } else if (row.proxy_mode !== 'direct') {
+      throw Object.assign(new Error(`未知的代理模式 ${row.proxy_mode}（Fail-Closed 已阻止回退直连）`), { code: 'PROXY_ERROR' });
     }
     return {
       ...this._publicAccount(row),
@@ -524,13 +562,9 @@ export class Store {
   findAccountByEmail(email) {
     const clean = String(email || '').trim().toLowerCase();
     if (!clean || !clean.includes('@')) return null;
-    const rows = this.db.prepare('SELECT * FROM accounts ORDER BY created_at ASC').all();
-    const match = rows.find(
-      (r) =>
-        String(r.muse_email || '').trim().toLowerCase() === clean ||
-        String(r.notes || '').toLowerCase().includes(clean)
-    );
-    return this._publicAccount(match);
+    const rows = this.db.prepare('SELECT * FROM accounts WHERE LOWER(TRIM(COALESCE(muse_email, \'\'))) = ?').all(clean);
+    if (rows.length !== 1) return null;
+    return this._publicAccount(rows[0]);
   }
 
   createAccount({
@@ -769,6 +803,7 @@ export class Store {
     if ('choices' in patch) set('choices_json', JSON.stringify(patch.choices || []));
     if ('turns' in patch) set('turns_json', JSON.stringify(patch.turns || []));
     if ('pending_inputs' in patch) set('pending_inputs_json', JSON.stringify(patch.pending_inputs || []));
+    if ('resolved_input_ids' in patch) set('resolved_input_ids_json', JSON.stringify(patch.resolved_input_ids || []));
     if ('browser_state' in patch) set('browser_state_json', patch.browser_state ? JSON.stringify(patch.browser_state) : null);
     if ('last_seq' in patch) set('last_seq', patch.last_seq ?? null);
     if ('has_secure_input' in patch) set('has_secure_input', patch.has_secure_input ? 1 : 0);
@@ -782,6 +817,17 @@ export class Store {
     vals.push(id);
     this.db.prepare(`UPDATE tasks SET ${fields.join(', ')} WHERE id = ?`).run(...vals);
     return this.getTask(id);
+  }
+
+  /**
+   * Atomically claim a queued task for execution so concurrent runners or retries
+   * can never execute the same task twice.
+   */
+  claimQueuedTask(id) {
+    const res = this.db
+      .prepare(`UPDATE tasks SET status = 'running', started_at = ? WHERE id = ? AND status = 'queued'`)
+      .run(nowIso(), id);
+    return res.changes > 0;
   }
 
   syncBatchCounters(batchId) {
@@ -842,6 +888,7 @@ export class Store {
       choices: JSON.parse(r.choices_json || '[]'),
       turns: JSON.parse(r.turns_json || '[]'),
       pending_inputs: JSON.parse(r.pending_inputs_json || '[]'),
+      resolved_input_ids: JSON.parse(r.resolved_input_ids_json || '[]'),
       browser_state: r.browser_state_json ? JSON.parse(r.browser_state_json) : null,
       has_secure_input: Boolean(r.has_secure_input),
       starred: Boolean(r.starred),
@@ -915,9 +962,10 @@ export class Store {
     return this.db
       .prepare(
         `SELECT * FROM messages WHERE account_id = ? AND session_id = ?
-         ORDER BY created_at ASC LIMIT ?`
+         ORDER BY created_at DESC, rowid DESC LIMIT ?`
       )
       .all(accountId, sessionId || '', limit)
+      .reverse()
       .map((r) => ({ ...r, media: JSON.parse(r.media_json || '[]') }));
   }
 

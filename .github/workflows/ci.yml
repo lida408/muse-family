@@ -39,7 +39,7 @@ jobs:
           done
 
       - name: Syntax check Python sidecar
-        run: python3 -m py_compile sidecar/muse_worker.py
+        run: python3 -m py_compile sidecar/muse_worker.py sidecar/clash_profiles.py
 
       - name: Run test suite (zero npm deps)
         run: npm test

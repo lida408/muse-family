@@ -7,6 +7,7 @@
  * - Multiple accounts (10-20+) can open independent Chrome windows simultaneously without
  *   ever sharing cookies, LocalStorage, IndexedDB, or browser fingerprint profile state.
  */
+import crypto from 'node:crypto';
 import fs from 'node:fs';
 import net from 'node:net';
 import path from 'node:path';
@@ -278,15 +279,24 @@ export class ChromeManager {
       accountRuntime.cookie && (injectExistingCookies === null ? !captureCookies : injectExistingCookies)
     );
 
+    const proxyFp = accountRuntime.proxy_url
+      ? crypto.createHash('sha256').update(accountRuntime.proxy_url).digest('hex').slice(0, 16)
+      : 'direct';
+
     const existing = this.sessions.get(accountRuntime.id);
     if (existing && existing.proc.exitCode === null) {
-      if (captureCookies && !existing.capturing) {
-        this._watchCookies(accountRuntime, existing, { closeAfterCapture, onCaptured, skipInitialHash, onReviveProbe });
+      if (existing.proxyFp !== proxyFp) {
+        // Proxy changed while Chrome was open: close the old process so --proxy-server takes effect
+        await this.closeAndWait(accountRuntime.id);
+      } else {
+        if (captureCookies && !existing.capturing) {
+          this._watchCookies(accountRuntime, existing, { closeAfterCapture, onCaptured, skipInitialHash, onReviveProbe });
+        }
+        if (targetUrl) {
+          await navigateFirstPageOrNewTab(existing.port, safeUrl, { newTab: true });
+        }
+        return { alreadyOpen: true, port: existing.port, navigated: Boolean(targetUrl), autoLoggedIn: hasSavedCookie };
       }
-      if (targetUrl) {
-        await navigateFirstPageOrNewTab(existing.port, safeUrl, { newTab: true });
-      }
-      return { alreadyOpen: true, port: existing.port, navigated: Boolean(targetUrl), autoLoggedIn: hasSavedCookie };
     }
 
     const userDataDir = this.profileDir(accountRuntime.id);
@@ -322,13 +332,17 @@ export class ChromeManager {
     // inject this account's own .muse.ai cookies into its isolated profile via local CDP, then navigate straight to safeUrl!
     args.push(hasSavedCookie ? 'about:blank' : safeUrl);
 
+    const childEnv = { ...process.env, TZ: locale.timezone };
+    for (const k of Object.keys(childEnv)) {
+      if (k.startsWith('MUSEHUB_') || k.startsWith('MUSE_HUB_')) delete childEnv[k];
+    }
     const proc = spawn(chromeBin, args, {
-      env: { ...process.env, TZ: locale.timezone },
+      env: childEnv,
       stdio: 'ignore',
       detached: false,
     });
 
-    const sess = { proc, port, capturing: false, startedAt: new Date().toISOString() };
+    const sess = { proc, port, proxyFp, capturing: false, startedAt: new Date().toISOString() };
     this.sessions.set(accountRuntime.id, sess);
 
     proc.on('exit', () => {
@@ -450,6 +464,31 @@ export class ChromeManager {
       s.proc.kill('SIGTERM');
     } catch {}
     this.sessions.delete(accountId);
+    return true;
+  }
+
+  async closeAndWait(accountId, timeoutMs = 3500) {
+    const s = this.sessions.get(accountId);
+    if (!s) return false;
+    const proc = s.proc;
+    this.close(accountId);
+    if (proc.exitCode !== null) return true;
+    await new Promise((resolve) => {
+      let done = false;
+      const finish = () => {
+        if (done) return;
+        done = true;
+        clearTimeout(timer);
+        resolve();
+      };
+      const timer = setTimeout(() => {
+        try {
+          proc.kill('SIGKILL');
+        } catch {}
+        finish();
+      }, timeoutMs);
+      proc.once('exit', finish);
+    });
     return true;
   }
 

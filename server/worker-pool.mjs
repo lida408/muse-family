@@ -29,22 +29,29 @@ class IsolatedWorker {
     this.lastUsed = Date.now();
     this.busy = false;
     this.closed = false;
+    this.destroyed = false;
+    this.activeTaskId = null;
   }
 
   start() {
+    if (this.destroyed) {
+      throw Object.assign(new Error('Worker 已被销毁，禁止复用旧实例'), { code: 'WORKER_DESTROYED' });
+    }
     if (this.proc && !this.proc.killed) return;
     if (!fs.existsSync(this.pythonBin)) {
       throw new Error(`Python 虚拟环境未初始化 (${this.pythonBin})，请先运行 npm run setup:python`);
     }
     const env = buildIsolatedWorkerEnv(this.proxyUrl);
-    this.proc = spawn(this.pythonBin, [this.workerScript], {
+    const proc = spawn(this.pythonBin, [this.workerScript], {
       env,
       stdio: ['pipe', 'pipe', 'pipe'],
     });
+    this.proc = proc;
     this.closed = false;
 
-    const rl = readline.createInterface({ input: this.proc.stdout });
+    const rl = readline.createInterface({ input: proc.stdout });
     rl.on('line', (line) => {
+      if (this.proc !== proc) return;
       if (!line.trim()) return;
       let msg;
       try {
@@ -72,21 +79,30 @@ class IsolatedWorker {
     });
 
     let stderrBuf = '';
-    this.proc.stderr.on('data', (chunk) => {
+    proc.stderr.on('data', (chunk) => {
       stderrBuf = (stderrBuf + chunk.toString('utf8')).slice(-2000);
     });
 
-    this.proc.on('exit', (code, signal) => {
+    const failPending = (reason, code = 'WORKER_EXITED') => {
+      if (this.proc !== proc) return;
       this.closed = true;
       this.proc = null;
-      const reason = stderrBuf.trim() || `worker exited (code=${code}, signal=${signal})`;
       for (const [id, entry] of this.pending.entries()) {
         clearTimeout(entry.timer);
         const err = new Error(reason);
-        err.code = 'WORKER_EXITED';
+        err.code = code;
         entry.reject(err);
         this.pending.delete(id);
       }
+    };
+
+    proc.on('error', (err) => {
+      failPending(`Worker 启动失败: ${err.message}`, 'WORKER_SPAWN_ERROR');
+    });
+
+    proc.on('exit', (code, signal) => {
+      const reason = stderrBuf.trim() || `worker exited (code=${code}, signal=${signal})`;
+      failPending(reason, 'WORKER_EXITED');
     });
   }
 
@@ -94,9 +110,13 @@ class IsolatedWorker {
    * Serialize calls inside a single account's worker so Noise frame ordering and
    * per-account chat dispatch never collide. Different accounts run in parallel.
    */
-  call(method, params = {}, { timeoutMs = 120_000, onProgress = null } = {}) {
+  call(method, params = {}, { timeoutMs = 120_000, onProgress = null, taskId = null } = {}) {
     const run = async () => {
+      if (this.destroyed) {
+        throw Object.assign(new Error('Worker 已被销毁，禁止执行旧队列请求'), { code: 'WORKER_DESTROYED' });
+      }
       this.busy = true;
+      this.activeTaskId = taskId || null;
       this.lastUsed = Date.now();
       try {
         this.start();
@@ -113,10 +133,17 @@ class IsolatedWorker {
 
           this.pending.set(id, { resolve, reject, timer, onProgress });
           const payload = JSON.stringify({ id, method, params }) + '\n';
-          this.proc.stdin.write(payload, 'utf8');
+          try {
+            this.proc.stdin.write(payload, 'utf8');
+          } catch (writeErr) {
+            this.pending.delete(id);
+            clearTimeout(timer);
+            reject(writeErr);
+          }
         });
       } finally {
         this.busy = false;
+        this.activeTaskId = null;
         this.lastUsed = Date.now();
       }
     };
@@ -127,19 +154,29 @@ class IsolatedWorker {
   }
 
   kill() {
+    this.destroyed = true;
     this.closed = true;
+    this.activeTaskId = null;
+    for (const [id, entry] of this.pending.entries()) {
+      clearTimeout(entry.timer);
+      const err = new Error('Worker 已被终止');
+      err.code = 'WORKER_KILLED';
+      entry.reject(err);
+      this.pending.delete(id);
+    }
     if (this.proc) {
-      try {
-        this.proc.stdin.end();
-      } catch {
-        // ignore
-      }
-      try {
-        this.proc.kill('SIGTERM');
-      } catch {
-        // ignore
-      }
+      const p = this.proc;
       this.proc = null;
+      try {
+        p.stdin.end();
+      } catch {
+        // ignore
+      }
+      try {
+        p.kill('SIGTERM');
+      } catch {
+        // ignore
+      }
     }
   }
 }
@@ -201,6 +238,29 @@ export class WorkerPool {
 
   async callAccount(accountRuntime, method, params = {}, opts = {}) {
     const worker = this._getAccountWorker(accountRuntime);
+    // Avoid self-deadlock: if the account's primary worker is currently blocked inside a long chat.send
+    // waiting for user approval/credentials, dispatch interactive control calls via an ephemeral worker
+    // bound to the exact same proxy URL so approval/credentials unblock the running task immediately.
+    const isControlMethod =
+      method === 'approvals.decide' ||
+      method === 'approvals.list' ||
+      method === 'credentials.capture' ||
+      method === 'browser.snapshot' ||
+      Boolean(opts.bypassBusyQueue);
+    if (isControlMethod && worker.busy) {
+      const ephemeral = new IsolatedWorker({
+        key: `${accountRuntime.id}_ctl_${Date.now()}`,
+        pythonBin: this.pythonBin,
+        workerScript: this.workerScript,
+        proxyUrl: accountRuntime.proxy_url,
+        proxyFingerprint: this._proxyFp(accountRuntime.proxy_url),
+      });
+      try {
+        return await ephemeral.call(method, params, opts);
+      } finally {
+        ephemeral.kill();
+      }
+    }
     return worker.call(method, params, opts);
   }
 
@@ -228,6 +288,16 @@ export class WorkerPool {
       w.kill();
       this.workers.delete(accountId);
     }
+  }
+
+  dropAccountIfRunningTask(accountId, taskId) {
+    const w = this.workers.get(accountId);
+    if (w && w.busy && w.activeTaskId === taskId) {
+      w.kill();
+      this.workers.delete(accountId);
+      return true;
+    }
+    return false;
   }
 
   isAccountBusy(accountId) {

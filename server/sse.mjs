@@ -41,8 +41,7 @@ export class EventHub {
     }
   }
 
-  close() {
-    clearInterval(this.heartbeat);
+  disconnectAll() {
     for (const res of this.clients) {
       try {
         res.end();
@@ -51,5 +50,10 @@ export class EventHub {
       }
     }
     this.clients.clear();
+  }
+
+  close() {
+    clearInterval(this.heartbeat);
+    this.disconnectAll();
   }
 }

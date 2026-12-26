@@ -163,12 +163,12 @@ Control your entire MuseFamily fleet directly from **Claude Desktop**, **Antigra
 ```json
 {
   "mcpServers": {
-    "muse-family": {
+    "musehub": {
       "command": "node",
       "args": ["/absolute/path/to/muse-family/server/mcp-server.mjs"],
       "env": {
-        "MUSE_HUB_URL": "http://127.0.0.1:4321",
-        "MUSE_HUB_TOKEN": "YOUR_LOCAL_API_TOKEN"
+        "MUSEHUB_URL": "http://127.0.0.1:4321",
+        "MUSEHUB_TOKEN": "YOUR_LOCAL_API_TOKEN"
       }
     }
   }
@@ -181,10 +181,11 @@ You can copy the exact pre-filled config with your local token inside **Settings
 | Tool | Purpose |
 | :--- | :--- |
 | `muse_list_accounts` | Inspect active & reserve fleet health, quota %, and exit region |
-| `muse_check_accounts` | Verify login health and refresh real-time quota |
-| `muse_chat` | Send a 1-on-1 message or isolated side-thread turn to a specific agent |
+| `muse_check_account` | Verify a specific account's proxy exit IP and Meta Muse session health |
+| `muse_refresh_quotas` | Fast parallel refresh of real-time weekly quota & reset schedule across all accounts |
+| `muse_dispatch_task` | Send a single task to a specific account or auto-pick the least-busy / highest-quota agent |
 | `muse_dispatch_batch` | Concurrent `broadcast`, `shard` (`{{item}}`), `least_busy`, or `captain` execution |
-| `muse_get_batch` | Read Captain strategy, rankings, task replies, and downloaded media paths |
+| `muse_get_batch` / `muse_list_batches` / `muse_export_batch` | Inspect Captain strategy, rankings, task replies, downloaded media paths, and Markdown reports |
 | `muse_list_approvals` / `muse_decide_approval` | Review and approve/deny cloud-computer egress or action prompts |
 
 ---

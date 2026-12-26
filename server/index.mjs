@@ -47,6 +47,28 @@ const MIME_TYPES = {
   '.md': 'text/markdown; charset=utf-8',
 };
 
+const SAFE_INLINE_MEDIA_EXTS = new Set([
+  '.png', '.jpg', '.jpeg', '.webp', '.gif',
+  '.mp4', '.webm', '.mp3', '.wav',
+  '.pdf', '.txt', '.md',
+]);
+
+function isLoopbackHostHeader(hostHeader) {
+  if (!hostHeader) return true;
+  const h = String(hostHeader).trim().toLowerCase();
+  return /^(127\.0\.0\.1|localhost|\[::1\])(:\d+)?$/.test(h);
+}
+
+function isLoopbackOrigin(origin) {
+  try {
+    const u = new URL(origin);
+    return (u.protocol === 'http:' || u.protocol === 'https:') &&
+      (u.hostname === '127.0.0.1' || u.hostname === 'localhost' || u.hostname === '[::1]' || u.hostname === '::1');
+  } catch {
+    return false;
+  }
+}
+
 function sendJson(res, status, data) {
   const body = JSON.stringify(data);
   res.writeHead(status, {
@@ -431,23 +453,38 @@ export function createMuseHubApp({
     const pathname = urlObj.pathname;
     const method = req.method || 'GET';
 
-    // Handle CORS preflight strictly for chrome-extension:// (our local companion extension)
+    // Strict DNS-Rebinding & cross-site protection: only accept loopback Host headers
+    if (!isLoopbackHostHeader(req.headers.host)) {
+      return sendJson(res, 403, { error: '禁止非本机 Host 访问（DNS Rebinding 防护）' });
+    }
+
+    // Handle Origin checks & CORS strictly scoped to the companion extension's import endpoint
     const origin = String(req.headers.origin || '');
-    if (origin.startsWith('chrome-extension://')) {
-      res.setHeader('Access-Control-Allow-Origin', origin);
-      res.setHeader('Access-Control-Allow-Headers', 'Authorization, Content-Type, X-MuseHub-Token');
-      res.setHeader('Access-Control-Allow-Methods', 'GET, POST, PATCH, DELETE, OPTIONS');
-      if (method === 'OPTIONS') {
-        res.writeHead(204);
-        res.end();
-        return;
+    if (origin) {
+      if (origin.startsWith('chrome-extension://')) {
+        if (pathname === '/api/accounts/import-cookie-ext') {
+          res.setHeader('Access-Control-Allow-Origin', origin);
+          res.setHeader('Access-Control-Allow-Headers', 'Authorization, Content-Type, X-MuseHub-Token');
+          res.setHeader('Access-Control-Allow-Methods', 'POST, OPTIONS');
+          if (method === 'OPTIONS') {
+            res.writeHead(204);
+            res.end();
+            return;
+          }
+        } else if (method === 'OPTIONS') {
+          res.writeHead(403);
+          res.end();
+          return;
+        }
+      } else if (!isLoopbackOrigin(origin)) {
+        return sendJson(res, 403, { error: '禁止跨站来源访问本机指挥台' });
       }
     }
 
     try {
       // ---- Public Health Check ----
       if (method === 'GET' && pathname === '/api/health') {
-        return sendJson(res, 200, { ok: true, name: '缪缪世家', version: '1.0.0' });
+        return sendJson(res, 200, { ok: true, name: '缪缪世家', version: '1.0.1' });
       }
 
       // ---- Serve Offline Web Console ----
@@ -527,6 +564,7 @@ export function createMuseHubApp({
 
       if (method === 'POST' && pathname === '/api/settings/rotate-token') {
         const token = store.rotateApiToken();
+        events.disconnectAll();
         return sendJson(res, 200, { api_token: token });
       }
 
@@ -551,11 +589,18 @@ export function createMuseHubApp({
 
         let syncedProxies = [];
         if (body.sync_to_pool !== false) {
-          // Remove previous auto-managed Clash multi-port pool entries cleanly
+          // Preserve existing account bindings by node name before replacing old Clash multi-port entries
           const existing = store.listProxies().filter((p) => p.notes === 'clash-multiport');
+          const oldIdToNode = new Map();
           for (const old of existing) {
-            store.deleteProxy(old.id);
+            const nodeName = String(old.label || '').replace(/^\[Clash:\d+\]\s*/, '').trim();
+            oldIdToNode.set(old.id, nodeName);
           }
+          const boundAccounts = store
+            .listAccounts()
+            .filter((a) => a.proxy_mode === 'pool' && a.proxy_id && oldIdToNode.has(a.proxy_id));
+
+          const nodeToNewProxy = new Map();
           for (const m of st.mappings) {
             const norm = normalizeProxyUrl(m.socks_url);
             const created = store.createProxy({
@@ -566,6 +611,22 @@ export function createMuseHubApp({
               notes: 'clash-multiport',
             });
             syncedProxies.push(created);
+            nodeToNewProxy.set(String(m.node_name || '').trim(), created);
+          }
+
+          // Re-point accounts whose node name still exists to the new proxy BEFORE removing old rows
+          for (const acc of boundAccounts) {
+            const nodeName = oldIdToNode.get(acc.proxy_id);
+            const replacement = nodeToNewProxy.get(nodeName);
+            if (replacement) {
+              pool.dropAccount(acc.id);
+              store.updateAccount(acc.id, { proxyMode: 'pool', proxyId: replacement.id });
+            }
+          }
+
+          // Any account still pointing to a removed node stays Fail-Closed ('pool' + proxy_id=NULL)
+          for (const old of existing) {
+            store.deleteProxy(old.id);
           }
         }
 
@@ -1514,15 +1575,19 @@ export function createMuseHubApp({
             },
             { timeoutMs: 30_000 }
           );
-          // Mark this Secure Input Card resolved in the owning task so the badge drops immediately
+          // Mark this Secure Input Card resolved in the owning task so the badge drops immediately and never resurrects on sync
           if (body.task_id) {
             const task = store.getTask(body.task_id);
-            if (task && Array.isArray(task.pending_inputs)) {
+            if (task && (!task.account_id || task.account_id === accountId) && Array.isArray(task.pending_inputs)) {
+              const cardKey = body.capture_authorization || body.page_url || '';
+              const nextResolved = Array.isArray(task.resolved_input_ids) ? [...task.resolved_input_ids] : [];
+              if (cardKey && !nextResolved.includes(cardKey)) nextResolved.push(cardKey);
               const remaining = task.pending_inputs.filter(
                 (c) => (body.capture_authorization ? c.id !== body.capture_authorization : c.page_url !== body.page_url)
               );
               const updated = store.updateTask(task.id, {
                 pending_inputs: remaining,
+                resolved_input_ids: nextResolved,
                 has_secure_input: remaining.length > 0,
               });
               events.emit('task.updated', { batch_id: task.batch_id, task: updated });
@@ -1580,7 +1645,7 @@ export function createMuseHubApp({
           mode: body.mode || 'broadcast',
           promptTemplate: body.prompt_template ?? body.prompt ?? '',
           items: body.items || [],
-          accountIds: body.account_ids || [],
+          accountIds: Array.isArray(body.account_ids) ? body.account_ids : null,
           captainAccountId: body.captain_account_id || null,
           captainMaxRounds: body.captain_max_rounds ?? 1,
           captainConfirmPlan: Boolean(body.captain_confirm_plan),
@@ -1611,9 +1676,16 @@ export function createMuseHubApp({
           return sendJson(res, 200, { batch: b });
         }
         if (!sub && method === 'DELETE') {
+          if (!/^bat_[0-9a-f]+$/i.test(batchId)) {
+            return sendJson(res, 400, { error: '无效的批次 ID 格式' });
+          }
           const ok = store.deleteBatch(batchId);
-          fs.rmSync(path.join(dataDir, 'media', batchId), { recursive: true, force: true });
-          return sendJson(res, ok ? 200 : 404, ok ? { deleted: true } : { error: '批次不存在' });
+          if (!ok) return sendJson(res, 404, { error: '批次不存在' });
+          const mediaDir = safePathInside(path.join(dataDir, 'media'), batchId);
+          if (mediaDir) {
+            fs.rmSync(mediaDir, { recursive: true, force: true });
+          }
+          return sendJson(res, 200, { deleted: true });
         }
         if (sub === 'cancel' && method === 'POST') {
           const b = dispatcher.cancelBatch(batchId);
@@ -1774,14 +1846,27 @@ export function createMuseHubApp({
       }
 
       // ---- Media File Serving ----
+      const serveMediaFile = (filePath) => {
+        const ext = path.extname(filePath).toLowerCase();
+        const isSafeInline = SAFE_INLINE_MEDIA_EXTS.has(ext);
+        const headers = {
+          'Content-Type': isSafeInline ? (MIME_TYPES[ext] || 'application/octet-stream') : 'application/octet-stream',
+          'X-Content-Type-Options': 'nosniff',
+        };
+        if (!isSafeInline) {
+          const safeName = path.basename(filePath).replace(/["\\\r\n]/g, '_');
+          headers['Content-Disposition'] = `attachment; filename="${safeName}"`;
+        }
+        res.writeHead(200, headers);
+        fs.createReadStream(filePath).pipe(res);
+      };
+
       const mediaMatch = pathname.match(/^\/api\/media\/([^/]+)\/([^/]+)\/([^/]+)$/);
       if (method === 'GET' && mediaMatch) {
         const [, bId, tId, fname] = mediaMatch.map(decodeURIComponent);
         const filePath = safePathInside(path.join(dataDir, 'media'), bId, tId, fname);
         if (!filePath || !fs.existsSync(filePath)) return sendJson(res, 404, { error: '文件不存在' });
-        const ext = path.extname(filePath).toLowerCase();
-        res.writeHead(200, { 'Content-Type': MIME_TYPES[ext] || 'application/octet-stream' });
-        fs.createReadStream(filePath).pipe(res);
+        serveMediaFile(filePath);
         return;
       }
 
@@ -1790,9 +1875,7 @@ export function createMuseHubApp({
         const [, accId, fname] = chatMediaMatch.map(decodeURIComponent);
         const filePath = safePathInside(path.join(dataDir, 'chat-media'), accId, fname);
         if (!filePath || !fs.existsSync(filePath)) return sendJson(res, 404, { error: '文件不存在' });
-        const ext = path.extname(filePath).toLowerCase();
-        res.writeHead(200, { 'Content-Type': MIME_TYPES[ext] || 'application/octet-stream' });
-        fs.createReadStream(filePath).pipe(res);
+        serveMediaFile(filePath);
         return;
       }
 

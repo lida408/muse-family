@@ -590,7 +590,7 @@ function renderHomeWorkbench() {
     const hasMain = chosen.some((a) => a.group_name === '我的主力');
     const hasBatch = chosen.some((a) => a.group_name !== '我的主力');
     const modeTxt = isCaptain
-      ? `由队长「${capAcc?.name || '主力队长'}」带队指挥`
+      ? `由队长「${esc(capAcc?.name || '主力队长')}」带队指挥`
       : state.dispatchMode === 'broadcast'
         ? '并发给'
         : state.dispatchMode === 'shard'
@@ -862,6 +862,24 @@ function renderBatchReplyDock() {
   }
 }
 
+function approvalBelongsToTask(ap, task) {
+  if (!ap || !task || ap.account_id !== task.account_id) return false;
+  if (!ap.session_id || !task.session_id) return false;
+  return ap.session_id === task.session_id;
+}
+
+function getBatchApprovals(tasks) {
+  const taskList = Array.isArray(tasks) ? tasks : [];
+  return state.approvals.filter((ap) => taskList.some((t) => approvalBelongsToTask(ap, t)));
+}
+
+function isDomainPatternMatch(host, pattern) {
+  const h = String(host || '').toLowerCase().replace(/^www\./, '');
+  const p = String(pattern || '').trim().toLowerCase().replace(/^www\./, '');
+  if (!h || !p) return false;
+  return h === p || h.endsWith('.' + p);
+}
+
 function renderBatchDetail() {
   const root = $('#batch-detail-root');
   const b = state.activeBatch;
@@ -884,20 +902,18 @@ function renderBatchDetail() {
           : '挑高额空闲';
 
   const counts = { all: tasks.length, waiting: 0, running: 0, done: 0, failed: 0, starred: 0, unhandled: 0 };
-  const batchAccountSet = new Set(tasks.map((t) => t.account_id).filter(Boolean));
-  const batchApprovals = state.approvals.filter((ap) => batchAccountSet.has(ap.account_id));
-  const batchApprovalByAcc = new Map();
-  for (const ap of batchApprovals) {
-    const arr = batchApprovalByAcc.get(ap.account_id) || [];
-    arr.push(ap);
-    batchApprovalByAcc.set(ap.account_id, arr);
+  const batchApprovals = getBatchApprovals(tasks);
+  const batchApprovalByTask = new Map();
+  for (const t of tasks) {
+    const matched = batchApprovals.filter((ap) => approvalBelongsToTask(ap, t));
+    if (matched.length > 0) batchApprovalByTask.set(t.id, matched);
   }
 
   const triaged = tasks.map((t) => {
     const tr = classifyTask(t);
     counts[tr.key] += 1;
     if (t.starred) counts.starred += 1;
-    const hasAp = (batchApprovalByAcc.get(t.account_id) || []).length > 0;
+    const hasAp = (batchApprovalByTask.get(t.id) || []).length > 0;
     const isUnhandled = hasAp || tr.key === 'waiting' || tr.key === 'failed' || (tr.key === 'done' && !t.starred);
     if (isUnhandled) counts.unhandled += 1;
     return { task: t, triage: tr, hasAp, isUnhandled };
@@ -1276,7 +1292,7 @@ function renderBatchDetail() {
         <h1>${esc(stripLeadingEmoji(b.title))}</h1>
         <div class="muted small tnum">
           <span class="status-badge st-${esc(b.status)}">${esc(STATUS_LABELS[b.status] || b.status)}</span>
-          &nbsp;·&nbsp;${modeLabel} &nbsp;·&nbsp;成功 ${b.completed_tasks} / 总计 ${b.total_tasks}${b.failed_tasks ? `（失败 ${b.failed_tasks}）` : ''}
+          &nbsp;·&nbsp;${esc(modeLabel)} &nbsp;·&nbsp;成功 ${b.completed_tasks} / 总计 ${b.total_tasks}${b.failed_tasks ? `（失败 ${b.failed_tasks}）` : ''}
           ${allMedia.length ? ` · 成片 ${allMedia.length} 个` : ''}
         </div>
         <div class="progress-bar"><div class="progress-fill" style="width:${pct}%"></div></div>
@@ -1343,7 +1359,7 @@ function renderQuotaGauge(acc) {
   return `
     <div class="quota-box">
       <div class="quota-top tnum">
-        <span><strong>${rem !== null ? `周余量 ${rem}%` : q.state === 'UNLIMITED' ? '无限额度' : planText}</strong> <span class="muted">· ${esc(planText)}${topup ? ` · ${esc(topup)}` : ''}</span></span>
+        <span><strong>${rem !== null ? `周余量 ${rem}%` : q.state === 'UNLIMITED' ? '无限额度' : esc(planText)}</strong> <span class="muted">· ${esc(planText)}${topup ? ` · ${esc(topup)}` : ''}</span></span>
         <span class="muted small">${esc(resetText)}</span>
       </div>
       ${rem !== null ? `<div class="quota-track"><div class="quota-fill ${fillCls}" style="width:${rem}%"></div></div>` : ''}
@@ -1461,11 +1477,13 @@ function renderMembers() {
       const bonus = parseBonusTokensYi(a);
       const autoTokenBadge = bonus ? `${bonus.label} Token` : '';
       const videoLimited = Boolean(a.quota?.video_limited);
-      const routeShort = a.proxy_masked
-        ? a.proxy_masked.replace(/\s*\([^)]*\)$/, '')
-        : reserve
-          ? '未占端口（转正时自动分配）'
-          : '直连（主出口）';
+      const routeShort = a.proxy_missing
+        ? '代理已失效（已阻断直连）'
+        : a.proxy_masked
+          ? a.proxy_masked.replace(/\s*\([^)]*\)$/, '')
+          : reserve
+            ? '未占端口（转正时自动分配）'
+            : '直连（主出口）';
 
       const actionsHtml = isFlagged
         ? `
@@ -1743,6 +1761,10 @@ function renderChatMessages() {
 }
 
 async function openChatAccount(accountId, presetSessionId = '') {
+  if (state.chatAccountId !== accountId) {
+    state.chatAttachments = [];
+    renderAttachBar($('#chat-attach-bar'), state.chatAttachments, 'data-rm-chat-att');
+  }
   state.chatAccountId = accountId;
   state.chatSessionId = presetSessionId || '';
   switchView('chat');
@@ -1941,7 +1963,7 @@ function collectHomePayload(dryRun = false) {
     title: $('#home-batch-title').value.trim(),
     mode: state.dispatchMode,
     prompt_template: promptTpl,
-    items,
+    items: state.dispatchMode === 'shard' ? items : [],
     account_ids: accIds,
     stagger_seconds: staggerSec,
     max_concurrency: maxConc,
@@ -1963,7 +1985,11 @@ function collectHomePayload(dryRun = false) {
 
 $('#btn-home-dryrun').addEventListener('click', async () => {
   try {
-    const res = await api('POST', '/api/batches', collectHomePayload(true));
+    const payload = collectHomePayload(true);
+    if (payload.account_ids.length === 0) {
+      return toast(state.dispatchMode === 'captain' ? '请先选择至少 1 位非队长的执行队员' : '请先选择至少 1 位执行成员', 'err');
+    }
+    const res = await api('POST', '/api/batches', payload);
     const box = $('#home-dryrun-out');
     box.classList.remove('hidden');
     box.textContent = JSON.stringify(res, null, 2);
@@ -1977,10 +2003,13 @@ async function submitHomeDispatch() {
   if (!prompt && state.dispatchMode !== 'shard' && state.homeAttachments.length === 0) {
     return toast('请先输入要派发的指令或附带文件', 'err');
   }
+  const payload = collectHomePayload(false);
+  if (payload.account_ids.length === 0) {
+    return toast(state.dispatchMode === 'captain' ? '请先选择至少 1 位非队长的执行队员' : '请先选择至少 1 位执行成员', 'err');
+  }
   const btn = $('#btn-home-send');
   btn.disabled = true;
   try {
-    const payload = collectHomePayload(false);
     if (!payload.title) {
       const base = prompt || (state.homeAttachments[0]?.filename ? `文件：${state.homeAttachments[0].filename}` : '批量任务');
       payload.title = (state.homeMediaMode ? '[出片] ' : '') + base.replace(/\s+/g, ' ').slice(0, 24) + (base.length > 24 ? '…' : '');
@@ -2131,7 +2160,15 @@ $('#batch-detail-root').addEventListener('click', async (e) => {
     const vis =
       state.batchTriageFilter === 'all'
         ? tasks
-        : tasks.filter((t) => classifyTask(t).key === state.batchTriageFilter);
+        : state.batchTriageFilter === 'starred'
+          ? tasks.filter((t) => t.starred)
+          : state.batchTriageFilter === 'unhandled'
+            ? tasks.filter((t) => {
+                const tr = classifyTask(t);
+                const hasAp = state.approvals.some((ap) => approvalBelongsToTask(ap, t));
+                return hasAp || tr.key === 'waiting' || tr.key === 'failed' || (tr.key === 'done' && !t.starred);
+              })
+            : tasks.filter((t) => classifyTask(t).key === state.batchTriageFilter);
     const selectable = vis.filter((t) => t.status !== 'running' && t.status !== 'queued');
     if (act === 'visible') selectable.forEach((t) => state.selectedBatchTasks.add(t.id));
     else if (act === 'invert') {
@@ -2159,12 +2196,11 @@ $('#batch-detail-root').addEventListener('click', async (e) => {
   }
 
   if (e.target.closest('#btn-open-focus-todo')) {
-    const batchAccSet = new Set((b.tasks || []).map((t) => t.account_id));
-    const apAccSet = new Set(state.approvals.filter((ap) => batchAccSet.has(ap.account_id)).map((ap) => ap.account_id));
     const ids = (b.tasks || [])
       .filter((t) => {
         const k = classifyTask(t).key;
-        return apAccSet.has(t.account_id) || k === 'waiting' || k === 'failed';
+        const hasAp = state.approvals.some((ap) => approvalBelongsToTask(ap, t));
+        return hasAp || k === 'waiting' || k === 'failed';
       })
       .map((t) => t.id);
     openFocusQueue(ids);
@@ -2177,10 +2213,11 @@ $('#batch-detail-root').addEventListener('click', async (e) => {
   }
 
   if (e.target.closest('#btn-quick-default-all')) {
-    const batchAccSet = new Set((b.tasks || []).map((t) => t.account_id));
-    const apAccSet = new Set(state.approvals.filter((ap) => batchAccSet.has(ap.account_id)).map((ap) => ap.account_id));
     const ids = (b.tasks || [])
-      .filter((t) => classifyTask(t).key === 'waiting' && !apAccSet.has(t.account_id) && !(t.pending_inputs || []).length && !t.has_secure_input)
+      .filter((t) => {
+        const hasAp = state.approvals.some((ap) => approvalBelongsToTask(ap, t));
+        return classifyTask(t).key === 'waiting' && !hasAp && !(t.pending_inputs || []).length && !t.has_secure_input;
+      })
       .map((t) => t.id);
     if (ids.length === 0) return toast('当前没有纯文字反问的成员');
     const btn = $('#btn-quick-default-all');
@@ -2200,9 +2237,8 @@ $('#batch-detail-root').addEventListener('click', async (e) => {
   }
 
   if (e.target.closest('#btn-batch-approve-all')) {
-    const batchAccSet = new Set((b.tasks || []).map((t) => t.account_id));
-    const items = state.approvals.filter((ap) => batchAccSet.has(ap.account_id));
-    if (items.length === 0) return toast('本批次暂无待审批操作');
+    const items = getBatchApprovals(b.tasks || []);
+    if (items.length === 0) return toast('本批次暂无待审批操作（无会话归属的审批请到「人工介入」单独处理）');
     if (!confirm(`确认「批准本次」本批次的 ${items.length} 条云电脑操作？`)) return;
     try {
       const res = await api('POST', '/api/approvals/decide-batch', { items, decision: 'allow_once' });
@@ -2687,8 +2723,8 @@ function matchPrefillsForUrl(pageUrl) {
     host = new URL(pageUrl || '').hostname.toLowerCase().replace(/^www\./, '');
   } catch {}
   return [...state.prefills].sort((a, b) => {
-    const am = host && a.domain_pattern && host.includes(a.domain_pattern.replace(/^www\./, '')) ? 1 : 0;
-    const bm = host && b.domain_pattern && host.includes(b.domain_pattern.replace(/^www\./, '')) ? 1 : 0;
+    const am = isDomainPatternMatch(host, a.domain_pattern) ? 1 : 0;
+    const bm = isDomainPatternMatch(host, b.domain_pattern) ? 1 : 0;
     return bm - am;
   });
 }
@@ -2728,7 +2764,7 @@ function openSecureInputModal(card) {
         list
           .slice(0, 5)
           .map((pf) => {
-            const matched = host && pf.domain_pattern && host.includes(pf.domain_pattern.replace(/^www\./, ''));
+            const matched = isDomainPatternMatch(host, pf.domain_pattern);
             return `<button type="button" class="${matched ? 'btn-warm-primary' : 'group-pill'} btn-sm" data-use-prefill="${esc(pf.id)}">${matched ? icon('starFilled', 'ic-xs') + ' ' : ''}${esc(pf.label)} (${esc(pf.username_preview || '已加密')})</button>`;
           })
           .join('');
@@ -3403,8 +3439,8 @@ $('#btn-copy-token').addEventListener('click', async () => {
 $('#btn-rotate-token').addEventListener('click', async () => {
   if (!confirm('轮换后旧 Token 立即失效，需同步更新扩展与 MCP 配置，继续？')) return;
   await api('POST', '/api/settings/rotate-token');
-  await loadSettings();
-  toast('已生成新 Token');
+  toast('已生成新 Token，正在刷新控制台会话…');
+  setTimeout(() => location.reload(), 300);
 });
 $('#btn-copy-mcp').addEventListener('click', async () => {
   const realJson = state.settings ? JSON.stringify(state.settings.mcp_config, null, 2) : $('#sec-mcp-config').textContent;
@@ -3509,7 +3545,7 @@ function connectSse() {
   });
   es.addEventListener('chat.message', (ev) => {
     const d = JSON.parse(ev.data);
-    if (d.account_id === state.chatAccountId) {
+    if (d.account_id === state.chatAccountId && String(d.message?.session_id || '') === String(state.chatSessionId || '')) {
       state.chatMessages.push(d.message);
       renderChatMessages();
     }
@@ -3575,7 +3611,7 @@ function renderFocusQueue() {
     return;
   }
   const tr = classifyTask(t);
-  const memberApprovals = state.approvals.filter((ap) => ap.account_id === t.account_id);
+  const memberApprovals = state.approvals.filter((ap) => approvalBelongsToTask(ap, t));
   const pendingCards = Array.isArray(t.pending_inputs) ? t.pending_inputs : [];
   const choices = Array.isArray(t.choices) ? t.choices : [];
   const fPresets = state.promptPresets.filter((p) => p.kind === 'followup').slice(0, 4);
@@ -3721,17 +3757,28 @@ function renderFocusQueue() {
   );
   $('#btn-fq-send')?.addEventListener('click', () => sendFqReply($('#fq-custom-input')?.value));
   $('#fq-custom-input')?.addEventListener('keydown', (e) => {
-    if ((e.metaKey || e.ctrlKey || e.key === 'Enter') && e.key === 'Enter') {
+    if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') {
       e.preventDefault();
       sendFqReply($('#fq-custom-input')?.value);
     }
   });
   $('#btn-fq-star')?.addEventListener('click', async () => {
-    if (!t.starred) await api('POST', `/api/tasks/${encodeURIComponent(t.id)}/star`, { starred: true }).catch(() => {});
-    advanceFocusQueue(t.id);
-    loadBatchDetail(b.id).catch(() => {});
+    try {
+      if (!t.starred) await api('POST', `/api/tasks/${encodeURIComponent(t.id)}/star`, { starred: true });
+      advanceFocusQueue(t.id);
+      loadBatchDetail(b.id).catch(() => {});
+    } catch (err) {
+      toast(err.message || '标星保存失败，请重试', 'err');
+    }
   });
-  $('#btn-fq-skip')?.addEventListener('click', () => advanceFocusQueue(t.id));
+  $('#btn-fq-skip')?.addEventListener('click', () => {
+    const remaining = state.focusQueueIds.filter((id) => !state.focusQueueHandled.has(id));
+    if (remaining.length <= 1) {
+      toast('已跳过（这是当前最后一位未处理成员，可稍后再处理）');
+      return;
+    }
+    advanceFocusQueue(null);
+  });
   $('#btn-fq-rerun')?.addEventListener('click', async () => {
     await api('POST', `/api/tasks/${encodeURIComponent(t.id)}/rerun`, { prompt: t.prompt });
     toast(`已重跑「${t.account_name}」`);

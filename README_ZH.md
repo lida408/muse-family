@@ -161,12 +161,12 @@ npm start
 ```json
 {
   "mcpServers": {
-    "muse-family": {
+    "musehub": {
       "command": "node",
       "args": ["/你的绝对路径/muse-family/server/mcp-server.mjs"],
       "env": {
-        "MUSE_HUB_URL": "http://127.0.0.1:4321",
-        "MUSE_HUB_TOKEN": "YOUR_LOCAL_API_TOKEN"
+        "MUSEHUB_URL": "http://127.0.0.1:4321",
+        "MUSEHUB_TOKEN": "YOUR_LOCAL_API_TOKEN"
       }
     }
   }

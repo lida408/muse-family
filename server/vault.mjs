@@ -62,7 +62,16 @@ export class Vault {
       return this;
     }
 
-    // Generate a fresh 256-bit master key
+    // Safety guard: if an existing SQLite database is already present in dataDir, NEVER generate a brand-new key
+    // and overwrite Keychain (which would permanently orphan existing encrypted cookies/proxies/prefills).
+    const existingDbPath = path.join(this.dataDir, 'muse_hub.db');
+    if (fs.existsSync(existingDbPath) && fs.statSync(existingDbPath).size > 0) {
+      throw new Error(
+        `检测到已有加密数据库 (${existingDbPath})，但无法从 ${this.useKeychain ? 'macOS Keychain 或 ' : ''}${this.keyFilePath} 读取原主密钥。已中止启动以防覆盖旧密钥导致数据不可解密，请检查 Keychain 解锁状态或恢复密钥文件。`
+      );
+    }
+
+    // Generate a fresh 256-bit master key (first-time initialization only)
     const freshKey = crypto.randomBytes(32);
     if (this.useKeychain && this._writeKeychain(freshKey)) {
       this.masterKey = freshKey;
@@ -70,21 +79,35 @@ export class Vault {
       return this;
     }
 
-    // Fallback to chmod 0600 local keyfile
-    const fd = fs.openSync(this.keyFilePath, 'w', 0o600);
+    // Fallback to chmod 0600 local keyfile (exclusive create prevents concurrent init races)
     try {
-      fs.writeSync(fd, freshKey.toString('hex') + '\n');
+      const fd = fs.openSync(this.keyFilePath, 'wx', 0o600);
       try {
-        fs.fchmodSync(fd, 0o600);
-      } catch {
-        // ignore if filesystem does not support POSIX chmod
+        fs.writeSync(fd, freshKey.toString('hex') + '\n');
+        try {
+          fs.fchmodSync(fd, 0o600);
+        } catch {
+          // ignore if filesystem does not support POSIX chmod
+        }
+      } finally {
+        fs.closeSync(fd);
       }
-    } finally {
-      fs.closeSync(fd);
+      this.masterKey = freshKey;
+      this.keySource = 'keyfile-0600';
+      return this;
+    } catch (err) {
+      if (err && err.code === 'EEXIST') {
+        const hex = fs.readFileSync(this.keyFilePath, 'utf8').trim();
+        const buf = Buffer.from(hex, 'hex');
+        if (buf.length !== 32) {
+          throw new Error(`Corrupted vault keyfile at ${this.keyFilePath}`);
+        }
+        this.masterKey = buf;
+        this.keySource = 'keyfile-0600';
+        return this;
+      }
+      throw err;
     }
-    this.masterKey = freshKey;
-    this.keySource = 'keyfile-0600';
-    return this;
   }
 
   _readKeychain() {

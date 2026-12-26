@@ -3,6 +3,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
+import { fileURLToPath } from 'node:url';
 import { Vault, buildIsolatedWorkerEnv, safeEqual } from '../server/vault.mjs';
 import { normalizeMuseCookies, parseBatchAccounts } from '../server/cookies.mjs';
 import { normalizeProxyUrl, detectIpConflicts, interleaveProxiesByRegion, inferLocaleForAccount } from '../server/proxy.mjs';
@@ -105,6 +106,7 @@ test('Fail-closed proxy test: unreachable proxy NEVER falls back to direct local
       () => app.pool.testProxy('http://127.0.0.1:1'),
       (err) => {
         assert.ok(err instanceof Error);
+        assert.equal(err.code, 'PROXY_ERROR', `Expected PROXY_ERROR (not spawn/env error), got ${err.code}: ${err.message}`);
         return true;
       }
     );
@@ -662,6 +664,235 @@ test('Captain Mode: JSON extraction, dry-run exclusion of Captain, awaiting_conf
     assert.equal(taken.captain_state.phase, 'completed');
     assert.equal(taken.captain_state.verdict, '接管验收通过');
     assert.equal(taken.tasks[0].starred, true);
+  } finally {
+    app.shutdown();
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});
+
+test('v1.0.1 Security & Reliability regressions: fail-closed proxy deletion, empty target guard, path traversal, exact email match, HTTP Host/CORS/media headers, Vault key-loss guard, shard/retry/captain fixes, and README MCP parity', async () => {
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'musehub-reg-'));
+  const app = createMuseHubApp({ dataDir: tmpDir, port: 0, useKeychain: false });
+  await new Promise((resolve) => app.server.listen(0, '127.0.0.1', resolve));
+  const { port } = app.server.address();
+  const base = `http://127.0.0.1:${port}`;
+  const token = app.store.getApiToken();
+  const headers = { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' };
+
+  try {
+    // 1. Deleting a bound pool proxy MUST NOT revert the account to direct mode (Fail-Closed)
+    const px = app.store.createProxy({
+      label: 'US-Res-1',
+      url: 'socks5h://127.0.0.1:17901',
+      url_masked: 'socks5h://127.0.0.1:17901',
+      protocol: 'socks5h',
+    });
+    const a1 = app.store.createAccount({
+      name: '1',
+      museEmail: 'user1@example.com',
+      notes: 'backup contact: user10@example.com',
+      cookieHeader: 'hatch_sess=tok_a1_secret_999',
+      cookieHash: 'hash_a1',
+      proxyMode: 'pool',
+      proxyId: px.id,
+    });
+    const a10 = app.store.createAccount({
+      name: '10',
+      museEmail: 'user10@example.com',
+      cookieHeader: 'hatch_sess=tok_a10_secret_888',
+      cookieHash: 'hash_a10',
+      proxyMode: 'direct',
+    });
+    assert.equal(app.store.deleteProxy(px.id), true);
+    const afterDel = app.store.getAccountPublic(a1.id);
+    assert.equal(afterDel.proxy_mode, 'pool', 'Account must stay in pool mode, NEVER flip to direct');
+    assert.equal(afterDel.proxy_id, null);
+    assert.equal(afterDel.proxy_missing, true);
+    assert.equal(afterDel.status, 'proxy_error');
+    assert.throws(() => app.store.getAccountRuntime(a1.id), /Fail-Closed/);
+
+    // Verify zero plaintext cookies across SQLite main file AND WAL/SHM files
+    for (const f of fs.readdirSync(tmpDir)) {
+      if (f.startsWith('muse_hub.db')) {
+        const bytes = fs.readFileSync(path.join(tmpDir, f));
+        assert.ok(!bytes.includes(Buffer.from('tok_a1_secret_999')), `Plaintext secret leaked in ${f}`);
+        assert.ok(!bytes.includes(Buffer.from('tok_a10_secret_888')), `Plaintext secret leaked in ${f}`);
+      }
+    }
+
+    // 2. Exact email match MUST ignore substring matches in another account's notes
+    const matched10 = app.store.findAccountByEmail('user10@example.com');
+    assert.equal(matched10?.id, a10.id, 'Must match exact muse_email, NOT a1 notes containing user10@example.com');
+
+    // Re-bind a1 to a valid proxy for remaining tests
+    const px2 = app.store.createProxy({
+      label: 'US-Res-2',
+      url: 'socks5h://127.0.0.1:17902',
+      url_masked: 'socks5h://127.0.0.1:17902',
+      protocol: 'socks5h',
+    });
+    app.store.updateAccount(a1.id, { proxyMode: 'pool', proxyId: px2.id, status: 'online' });
+
+    // 3. Explicit empty account_ids: [] MUST be rejected (never silently fan out to all accounts)
+    const emptyBroadcast = await fetch(`${base}/api/batches`, {
+      method: 'POST',
+      headers,
+      body: JSON.stringify({ mode: 'broadcast', prompt_template: 'hello', account_ids: [] }),
+    });
+    assert.equal(emptyBroadcast.status, 400);
+    const emptyCaptain = await fetch(`${base}/api/batches`, {
+      method: 'POST',
+      headers,
+      body: JSON.stringify({ mode: 'captain', prompt_template: 'goal', captain_account_id: a1.id, account_ids: [] }),
+    });
+    assert.equal(emptyCaptain.status, 400);
+    assert.equal(app.store.listBatches().length, 0);
+
+    // 4. Batch DELETE rejects malformed/traversal IDs (%2e%2e) and never deletes outside media dir
+    const sentinelFile = path.join(tmpDir, 'sentinel.txt');
+    fs.writeFileSync(sentinelFile, 'keep-me');
+    const badDel = await fetch(`${base}/api/batches/..%2f..`, { method: 'DELETE', headers });
+    assert.equal(badDel.status, 400);
+    assert.ok(fs.existsSync(sentinelFile));
+    const missingDel = await fetch(`${base}/api/batches/bat_0000000000000000`, { method: 'DELETE', headers });
+    assert.equal(missingDel.status, 404);
+
+    // 5. Host / Cross-Origin / Scoped Extension CORS & Safe Media Serving (no active HTML/SVG inline execution)
+    const badOrigin = await fetch(`${base}/api/health`, { headers: { Origin: 'https://evil.example' } });
+    assert.equal(badOrigin.status, 403);
+    const extRoot = await fetch(`${base}/`, { headers: { Origin: 'chrome-extension://abcdefg' } });
+    assert.equal(extRoot.headers.get('access-control-allow-origin'), null, 'Static HTML must NOT grant CORS to extensions');
+    const extImportOpt = await fetch(`${base}/api/accounts/import-cookie-ext`, {
+      method: 'OPTIONS',
+      headers: { Origin: 'chrome-extension://abcdefg' },
+    });
+    assert.equal(extImportOpt.status, 204);
+    assert.equal(extImportOpt.headers.get('access-control-allow-origin'), 'chrome-extension://abcdefg');
+
+    const htmlMediaDir = path.join(tmpDir, 'media', 'bat_test1234', 'tsk_test1234');
+    fs.mkdirSync(htmlMediaDir, { recursive: true });
+    fs.writeFileSync(path.join(htmlMediaDir, 'poc.html'), '<script>alert(1)</script>');
+    const mediaResp = await fetch(`${base}/api/media/bat_test1234/tsk_test1234/poc.html`, {
+      headers: { Authorization: `Bearer ${token}` },
+    });
+    assert.equal(mediaResp.status, 200);
+    assert.equal(mediaResp.headers.get('x-content-type-options'), 'nosniff');
+    assert.equal(mediaResp.headers.get('content-type'), 'application/octet-stream');
+    assert.match(mediaResp.headers.get('content-disposition') || '', /attachment/);
+
+    // 6. Shard batch with account meltdown MUST NOT leave stuck queued tasks (never hangs in running)
+    app.pool.callAccount = async () => {
+      throw Object.assign(new Error('Checkpoint triggered'), { code: 'CHECKPOINT_REQUIRED' });
+    };
+    const shardBatch = app.dispatcher.submit({
+      title: '熔断不卡死测试',
+      mode: 'shard',
+      promptTemplate: '处理 {{item}}',
+      items: ['item-1', 'item-2', 'item-3'],
+      accountIds: [a1.id],
+    });
+    await app.dispatcher.waitForBatch(shardBatch.id, 10_000);
+    const doneShard = app.store.getBatch(shardBatch.id);
+    assert.equal(doneShard.status, 'failed');
+    assert.ok(doneShard.tasks.every((t) => t.status === 'failed'), 'All leftover shard tasks must terminate cleanly');
+
+    // 7. Captain planning receives attachments AND matches "10" vs "1" without substring collision
+    app.store.updateAccount(a1.id, { status: 'online' });
+    const a11 = app.store.createAccount({
+      name: '11',
+      cookieHeader: 'hatch_sess=tok_a11_secret',
+      cookieHash: 'hash_a11',
+      proxyMode: 'direct',
+    });
+    let captainPlanAttachments = null;
+    let captainCalls = 0;
+    app.pool.callAccount = async (rt, method, params) => {
+      if (rt.id === a11.id) {
+        captainCalls += 1;
+        if (captainCalls === 1) {
+          captainPlanAttachments = params.attachments;
+          return {
+            session_id: 'cap_s1',
+            reply_text: JSON.stringify({
+              strategy: '分工测试',
+              naming_rule: '无',
+              assignments: [
+                { member: '1', role: '一号', prompt: '做一号任务' },
+                { member: '10', role: '十号', prompt: '做十号任务' },
+              ],
+            }),
+          };
+        }
+        return {
+          session_id: 'cap_s1',
+          reply_text: JSON.stringify({
+            verdict: '完成',
+            report_markdown: 'ok',
+            rankings: [
+              { member: '10', score: 98, note: '十号最好', adopt: true },
+              { member: '1', score: 70, note: '一号次之', adopt: 'false' },
+            ],
+          }),
+        };
+      }
+      return { session_id: `sess_${rt.name}`, reply_text: `done by ${rt.name}`, media: [] };
+    };
+    const capBatch = app.dispatcher.submit({
+      title: '队长附件与精确编号测试',
+      mode: 'captain',
+      promptTemplate: '',
+      captainAccountId: a11.id,
+      accountIds: [a1.id, a10.id],
+      captainMaxRounds: 0,
+      attachments: [{ filename: 'brief.txt', data_base64: Buffer.from('hello').toString('base64') }],
+    });
+    await app.dispatcher.waitForBatch(capBatch.id, 10_000);
+    assert.equal(Array.isArray(captainPlanAttachments) && captainPlanAttachments.length, 1, 'Captain planning must receive uploaded attachments');
+    const capDone = app.store.getBatch(capBatch.id);
+    const task1 = capDone.tasks.find((t) => t.account_name === '1');
+    const task10 = capDone.tasks.find((t) => t.account_name === '10');
+    assert.equal(task10.starred, true, 'Member 10 must be starred');
+    assert.equal(task1.starred, false, 'String "false" must NOT adopt member 1, and "10" must NOT collide with "1"');
+
+    // 8. listMessages returns newest 100 messages in chronological order
+    for (let i = 1; i <= 105; i += 1) {
+      app.store.addMessage({ accountId: a10.id, sessionId: 'long_s', role: 'user', text: `msg-${i}` });
+    }
+    const recentMsgs = app.store.listMessages(a10.id, 'long_s', 100);
+    assert.equal(recentMsgs.length, 100);
+    assert.equal(recentMsgs[0].text, 'msg-6');
+    assert.equal(recentMsgs[99].text, 'msg-105');
+
+    // 8b. Destroyed IsolatedWorker MUST NEVER resurrect queued calls
+    const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+    const freshPool = new (app.pool.constructor)(repoRoot);
+    try {
+      const rt10 = app.store.getAccountRuntime(a10.id);
+      const w = freshPool._getAccountWorker(rt10);
+      w.kill();
+      await assert.rejects(() => w.call('ping', {}), (err) => err.code === 'WORKER_DESTROYED');
+      assert.equal(w.proc, null, 'Killed worker must never spawn a new process');
+    } finally {
+      freshPool.shutdown();
+    }
+
+    // 9. Vault refuses to overwrite / generate fresh key when muse_hub.db already exists
+    const keyFile = path.join(tmpDir, '.vault.key');
+    const backupKey = fs.readFileSync(keyFile);
+    fs.unlinkSync(keyFile);
+    try {
+      assert.throws(() => new Vault(tmpDir, { useKeychain: false }).init(), /已中止启动以防覆盖旧密钥/);
+    } finally {
+      fs.writeFileSync(keyFile, backupKey, { mode: 0o600 });
+    }
+
+    // 10. README MCP env vars & tool names match server/mcp-server.mjs
+    const readmeEn = fs.readFileSync(path.join(repoRoot, 'README.md'), 'utf8');
+    const readmeZh = fs.readFileSync(path.join(repoRoot, 'README_ZH.md'), 'utf8');
+    assert.ok(readmeEn.includes('MUSEHUB_URL') && readmeEn.includes('MUSEHUB_TOKEN'));
+    assert.ok(readmeZh.includes('MUSEHUB_URL') && readmeZh.includes('MUSEHUB_TOKEN'));
+    assert.ok(!readmeEn.includes('MUSE_HUB_TOKEN') && !readmeZh.includes('MUSE_HUB_TOKEN'));
+    assert.ok(readmeEn.includes('muse_check_account') && readmeEn.includes('muse_dispatch_task'));
   } finally {
     app.shutdown();
     fs.rmSync(tmpDir, { recursive: true, force: true });

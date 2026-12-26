@@ -1047,12 +1047,13 @@ def _handle_chat_send(req_id: str, params: dict[str, Any]) -> dict[str, Any]:
     download_media = bool(params.get("download_media", True))
     media_dir = params.get("media_dir") or ""
 
-    # Transparent stale-socket recovery: if a cached WebSocket was dropped by proxy/idle timeout (curl 55/56),
-    # reconnect cleanly ONCE before sending the prompt.
+    # Transparent stale-socket recovery ONLY before the irreversible chat.stream submission:
+    # chat.history exercises the live socket right before chat.stream, so we NEVER retry chat.stream itself.
     gw = None
     stream_sid = None
     baseline = 0
     scope: dict[str, Any] = {}
+    items: list[dict[str, Any]] = []
     for send_attempt in range(2):
         force_fresh = send_attempt > 0
         if force_fresh:
@@ -1070,7 +1071,7 @@ def _handle_chat_send(req_id: str, params: dict[str, Any]) -> dict[str, Any]:
 
             scope = {"session_id": session_id} if session_id else {}
 
-            items: list[dict[str, Any]] = []
+            items = []
             if attachments:
                 _emit_progress(req_id, "uploading", f"正在上传 {len(attachments)} 个文件/附件到云主机…")
                 uploaded = _upload_attachments(gw, attachments)
@@ -1086,18 +1087,20 @@ def _handle_chat_send(req_id: str, params: dict[str, Any]) -> dict[str, Any]:
 
             hist = gw.call_json("chat.history", body={"limit": 3, **scope}, timeout=20)
             baseline = max((e.get("seq") or 0 for e in hist.get("chat_events", [])), default=0)
-
-            body = {"items": items, "node_id": node_id, "capabilities": {}, **scope}
-            _emit_progress(req_id, "dispatched", "任务已送达，等待回复…", {"session_id": session_id})
-            ack = gw.call_json("chat.stream", body=body, timeout=25)
-            stream_sid = (ack or {}).get("message_id") or (ack or {}).get("session_id") or session_id
-            _touch_cached_gw()
             break
         except Exception as exc:
             if send_attempt == 0 and (_is_stale_socket_err(exc) or _is_vm_sleeping_err(exc)):
                 _close_cached_gw()
                 continue
             raise
+
+    # Single-shot submission: NEVER automatically re-send chat.stream if the ACK drops
+    body = {"items": items, "node_id": node_id, "capabilities": {}, **scope}
+    _emit_progress(req_id, "sending", "正在提交任务到云主机…", {"session_id": session_id})
+    ack = gw.call_json("chat.stream", body=body, timeout=25)
+    stream_sid = (ack or {}).get("message_id") or (ack or {}).get("session_id") or session_id
+    _touch_cached_gw()
+    _emit_progress(req_id, "dispatched", "任务已送达，等待回复…", {"session_id": session_id})
 
     deadline = time.monotonic() + wait_seconds
     commentary_log: list[str] = []
@@ -1219,34 +1222,36 @@ def _handle_chat_send(req_id: str, params: dict[str, Any]) -> dict[str, Any]:
             elif not needs_media_wait and time.monotonic() - quiet_since >= 4.0:
                 break
 
-        try:
-            h = gw.call_json("chat.history", body={"limit": 35, **scope}, timeout=20)
-            all_evs = sorted(h.get("chat_events", []), key=lambda x: x.get("seq") or 0)
-            newer_evs = [ev for ev in all_evs if (ev.get("seq") or 0) > baseline]
-            p_inputs, b_state = _extract_presentation_signals(newer_evs)
-            if p_inputs:
-                pending_inputs = p_inputs
-                has_secure_input = True
-            if b_state:
-                browser_state = b_state
-            resources: list[dict[str, Any]] = []
-            for ev in all_evs:
-                seq = ev.get("seq") or 0
-                if seq > max_seen_seq:
-                    max_seen_seq = seq
-                if seq > baseline:
-                    resources.extend(event_resources(ev))
-                    if ev.get("event_name") == "message.assistant" and not is_commentary(ev):
-                        c = _extract_choices(ev)
-                        if c:
-                            reply_choices = c
-                        if _has_secure_input(ev):
-                            has_secure_input = True
-            if resources:
-                _emit_progress(req_id, "downloading", f"正在下载 {len(resources)} 个成品文件到本地…")
-                downloaded_media = _download_resources(gw, resources, media_dir)
-        except Exception:
-            pass
+    # Always run final history scan so Secure Input Cards, browser state, and trailing choices
+    # are captured even when download_media is disabled.
+    try:
+        h = gw.call_json("chat.history", body={"limit": 35, **scope}, timeout=20)
+        all_evs = sorted(h.get("chat_events", []), key=lambda x: x.get("seq") or 0)
+        newer_evs = [ev for ev in all_evs if (ev.get("seq") or 0) > baseline]
+        p_inputs, b_state = _extract_presentation_signals(newer_evs)
+        if p_inputs:
+            pending_inputs = p_inputs
+            has_secure_input = True
+        if b_state:
+            browser_state = b_state
+        resources: list[dict[str, Any]] = []
+        for ev in all_evs:
+            seq = ev.get("seq") or 0
+            if seq > max_seen_seq:
+                max_seen_seq = seq
+            if seq > baseline:
+                resources.extend(event_resources(ev))
+                if ev.get("event_name") == "message.assistant" and not is_commentary(ev):
+                    c = _extract_choices(ev)
+                    if c:
+                        reply_choices = c
+                    if _has_secure_input(ev):
+                        has_secure_input = True
+        if download_media and media_dir and not video_quota_exhausted and resources:
+            _emit_progress(req_id, "downloading", f"正在下载 {len(resources)} 个成品文件到本地…")
+            downloaded_media = _download_resources(gw, resources, media_dir)
+    except Exception:
+        pass
 
     return {
         "sent": True,
@@ -1287,7 +1292,8 @@ def _handle_chat_sync_latest(params: dict[str, Any]) -> dict[str, Any]:
     _touch_cached_gw()
 
     evs = sorted(raw.get("chat_events", []), key=lambda e: e.get("seq", 0))
-    pending_inputs, browser_state = _extract_presentation_signals(evs)
+    newer_evs = [e for e in evs if int(e.get("seq") or 0) > after_seq]
+    pending_inputs, browser_state = _extract_presentation_signals(newer_evs if after_seq > 0 else evs)
     max_seq = after_seq
     new_messages: list[dict[str, Any]] = []
     commentary: list[str] = []
@@ -1299,6 +1305,9 @@ def _handle_chat_sync_latest(params: dict[str, Any]) -> dict[str, Any]:
         seq = int(ev.get("seq") or 0)
         if seq > max_seq:
             max_seq = seq
+        if seq <= after_seq:
+            continue
+
         ename = ev.get("event_name", "")
         if ename == "message.assistant" and not is_commentary(ev):
             c = _extract_choices(ev)
@@ -1306,9 +1315,6 @@ def _handle_chat_sync_latest(params: dict[str, Any]) -> dict[str, Any]:
                 latest_choices = c
             if _has_secure_input(ev):
                 has_secure_input = True
-
-        if seq <= after_seq:
-            continue
 
         resources.extend(event_resources(ev))
         if ename == "message.assistant":

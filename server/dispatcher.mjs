@@ -150,10 +150,11 @@ export class Dispatcher {
     return turns;
   }
 
-  _eligibleAccounts(requestedIds = []) {
-    const all = this.store.listAccounts().filter((a) => a.enabled && a.has_cookie);
+  _eligibleAccounts(requestedIds = null) {
+    const all = this.store.listAccounts().filter((a) => a.enabled && a.has_cookie && !a.proxy_missing);
     const healthy = all.filter((a) => a.status !== 'auth_expired' && a.status !== 'checkpoint_required');
-    if (requestedIds && requestedIds.length > 0) {
+    if (Array.isArray(requestedIds)) {
+      if (requestedIds.length === 0) return [];
       const set = new Set(requestedIds);
       return healthy.filter((a) => set.has(a.id));
     }
@@ -214,7 +215,7 @@ export class Dispatcher {
     mode = 'broadcast',
     promptTemplate = '',
     items = [],
-    accountIds = [],
+    accountIds = null,
     captainAccountId = null,
     captainMaxRounds = 1,
     captainConfirmPlan = false,
@@ -248,9 +249,12 @@ export class Dispatcher {
     if (!['broadcast', 'shard', 'least_busy'].includes(mode)) {
       throw new Error(`不支持的派发模式: ${mode}`);
     }
+    if (Array.isArray(accountIds) && accountIds.length === 0) {
+      throw new Error('请至少选择 1 名执行成员（成员列表为空，已阻止自动扩大到全员）');
+    }
     const eligible = this._eligibleAccounts(accountIds);
     if (eligible.length === 0) {
-      throw new Error('没有可用的已登录 Muse 账号（请先导入或登录至少 1 个启用中的账号）');
+      throw new Error('没有可用的已登录 Muse 账号（请先导入或登录至少 1 个启用中且代理正常的账号）');
     }
 
     const cleanItems = (Array.isArray(items) ? items : [])
@@ -373,8 +377,8 @@ export class Dispatcher {
 
   // ---- Captain Orchestration Mode (🎖 队长带队模式) ----
 
-  _resolveCaptainAndSquad({ captainAccountId = null, squadAccountIds = [] } = {}) {
-    const allEligible = this._eligibleAccounts([]);
+  _resolveCaptainAndSquad({ captainAccountId = null, squadAccountIds = null } = {}) {
+    const allEligible = this._eligibleAccounts(null);
     if (allEligible.length === 0) {
       throw new Error('没有可用的已登录 Muse 账号（请先导入或登录至少 2 个启用中的账号）');
     }
@@ -387,11 +391,19 @@ export class Dispatcher {
       throw new Error('所选队长账号不可用或未登录，请在成员中选择已登录的队长');
     }
 
-    const reqSet = Array.isArray(squadAccountIds) && squadAccountIds.length > 0 ? new Set(squadAccountIds) : null;
-    let squad = allEligible.filter((a) => a.id !== captain.id && (!reqSet || reqSet.has(a.id)));
-    if (squad.length === 0 && !reqSet) {
-      squad = allEligible.filter((a) => a.id !== captain.id);
+    if (Array.isArray(squadAccountIds)) {
+      const reqSet = new Set(squadAccountIds.filter((id) => id && id !== captain.id));
+      if (reqSet.size === 0) {
+        throw new Error(`队长「${captain.name}」至少需要 1 名明确勾选的执行队员（已阻止自动扩大到全员）`);
+      }
+      const squad = allEligible.filter((a) => a.id !== captain.id && reqSet.has(a.id));
+      if (squad.length === 0) {
+        throw new Error(`所选队员均不可用（请检查登录态、熔断或代理绑定状态）`);
+      }
+      return { captain, squad };
     }
+
+    const squad = allEligible.filter((a) => a.id !== captain.id);
     if (squad.length === 0) {
       throw new Error(`队长「${captain.name}」至少需要 1 名执行队员（请勾选除队长外的成员）`);
     }
@@ -406,14 +418,40 @@ export class Dispatcher {
     const lower = needle.toLowerCase();
     const ci = squad.find((a) => a.name.toLowerCase() === lower);
     if (ci) return ci;
-    // Match numeric shorthand e.g. "1" / "01号" / "成员01" -> "01"
-    const numMatch = needle.match(/\d+/);
+    // Match standalone numeric shorthand e.g. "1" / "01号" / "成员01" -> "01" without substring collision
+    const numMatch = needle.match(/^\D*0*(\d+)\D*$/);
     if (numMatch) {
-      const n = parseInt(numMatch[0], 10);
+      const n = parseInt(numMatch[1], 10);
       const byNum = squad.find((a) => /^\d+$/.test(a.name) && parseInt(a.name, 10) === n);
       if (byNum) return byNum;
     }
-    return squad.find((a) => needle.includes(a.name) || a.name.includes(needle)) || null;
+    return null;
+  }
+
+  _matchTaskMember(item, tasks) {
+    if (!item || !Array.isArray(tasks) || tasks.length === 0) return null;
+    if (item.task_id) {
+      const byTid = tasks.find((t) => t.id === item.task_id);
+      if (byTid) return byTid;
+    }
+    if (item.account_id) {
+      const byAid = tasks.find((t) => t.account_id === item.account_id);
+      if (byAid) return byAid;
+    }
+    const needle = String(item.member || item.account || item.name || '').trim();
+    if (!needle) return null;
+    const exact = tasks.find((t) => t.account_name === needle || t.account_id === needle || t.id === needle);
+    if (exact) return exact;
+    const lower = needle.toLowerCase();
+    const ci = tasks.find((t) => String(t.account_name || '').toLowerCase() === lower);
+    if (ci) return ci;
+    const numMatch = needle.match(/^\D*0*(\d+)\D*$/);
+    if (numMatch) {
+      const n = parseInt(numMatch[1], 10);
+      const byNum = tasks.find((t) => /^\d+$/.test(String(t.account_name || '')) && parseInt(t.account_name, 10) === n);
+      if (byNum) return byNum;
+    }
+    return null;
   }
 
   _patchCaptainState(batchId, patch) {
@@ -522,7 +560,7 @@ export class Dispatcher {
     return fullBatch;
   }
 
-  async _callCaptain(batchId, captainId, prompt, { sessionId = null, stageLabel = '思考中' } = {}) {
+  async _callCaptain(batchId, captainId, prompt, { sessionId = null, stageLabel = '思考中', attachments = [] } = {}) {
     const runtime = this.store.getAccountRuntime(captainId);
     if (!runtime || !runtime.cookie) {
       throw new Error('队长账号缺少有效 Cookie，请重新登录');
@@ -545,7 +583,7 @@ export class Dispatcher {
           use_isolated_thread: !sessionId,
           thread_title: `[队长指挥] ${(b?.title || '带队任务').replace(/^🎖\s*/, '')}`.slice(0, 60),
           expect_media: false,
-          attachments: [],
+          attachments: Array.isArray(attachments) ? attachments : [],
           wait_seconds: 180,
           download_media: false,
           media_dir: path.join(this.mediaRoot, batchId, '_captain'),
@@ -633,8 +671,10 @@ export class Dispatcher {
     ].join('\n');
 
     try {
+      const planAttachments = this.batchExtras?.get(batchId)?.attachments || [];
       const capRes = await this._callCaptain(batchId, batch.captain_account_id, planningPrompt, {
         stageLabel: '拆解任务与统筹命名',
+        attachments: planAttachments,
       });
       if (this.cancelledBatches.has(batchId)) return;
 
@@ -774,7 +814,7 @@ export class Dispatcher {
     const tasks = batch.tasks || [];
     if (tasks.length === 0) throw new Error('该批次暂无可接管的成员任务');
 
-    const allEligible = this._eligibleAccounts([]);
+    const allEligible = this._eligibleAccounts(null);
     const captain = captainAccountId
       ? allEligible.find((a) => a.id === captainAccountId)
       : allEligible.find((a) => a.group_name === '我的主力' || a.group_name === 'Main') ||
@@ -840,6 +880,8 @@ export class Dispatcher {
           (t.pending_inputs || []).length > 0 ||
           ['AUTH_EXPIRED', 'CHECKPOINT_REQUIRED', 'PROXY_ERROR'].includes(t.error_code || '');
         return {
+          task_id: t.id,
+          account_id: t.account_id,
           member: t.account_name,
           role: t.item_text,
           status: t.status,
@@ -888,11 +930,7 @@ export class Dispatcher {
         const validFollowups = [];
         for (const f of rawFollowups) {
           if (!f || !f.prompt) continue;
-          const task = (curBatch.tasks || []).find(
-            (t) =>
-              t.account_name === String(f.member || '').trim() ||
-              ( /^\d+$/.test(t.account_name) && String(f.member || '').includes(t.account_name) )
-          );
+          const task = this._matchTaskMember(f, curBatch.tasks || []);
           if (!task || !task.session_id) continue;
           // Never auto-followup tasks waiting on human security inputs, checkpoints, or broken auth
           if (
@@ -989,6 +1027,8 @@ export class Dispatcher {
     });
 
     const finalDigest = (batch.tasks || []).map((t) => ({
+      task_id: t.id,
+      account_id: t.account_id,
       member: t.account_name,
       role: t.item_text,
       status: t.status,
@@ -1029,28 +1069,33 @@ export class Dispatcher {
       const rawRankings = Array.isArray(parsed?.rankings) ? parsed.rankings : [];
 
       const rankings = [];
-      let adoptedCount = 0;
+      const seenTaskIds = new Set();
       for (const r of rawRankings) {
-        if (!r) continue;
-        const task = (batch.tasks || []).find(
-          (t) =>
-            t.account_name === String(r.member || '').trim() ||
-            (/^\d+$/.test(t.account_name) && String(r.member || '').includes(t.account_name))
-        );
-        const adopt = Boolean(r.adopt) && adoptedCount < 3 && task?.status === 'completed';
-        if (adopt && task) {
-          adoptedCount += 1;
-          this.store.updateTask(task.id, { starred: true });
-        }
+        if (!r || typeof r !== 'object') continue;
+        const task = this._matchTaskMember(r, batch.tasks || []);
+        if (!task || seenTaskIds.has(task.id)) continue;
+        seenTaskIds.add(task.id);
         rankings.push({
-          task_id: task?.id || null,
-          member: task?.account_name || String(r.member || ''),
+          task_id: task.id,
+          member: task.account_name,
           score: Number.isFinite(Number(r.score)) ? Math.max(0, Math.min(100, Math.round(Number(r.score)))) : null,
           note: String(r.note || '').trim(),
-          adopt,
+          _wantAdopt: r.adopt === true,
+          _completed: task.status === 'completed',
+          adopt: false,
         });
       }
       rankings.sort((a, b) => (b.score ?? -1) - (a.score ?? -1));
+      let adoptedCount = 0;
+      for (const item of rankings) {
+        if (item._wantAdopt && item._completed && adoptedCount < 3) {
+          item.adopt = true;
+          adoptedCount += 1;
+          this.store.updateTask(item.task_id, { starred: true });
+        }
+        delete item._wantAdopt;
+        delete item._completed;
+      }
 
       this._patchCaptainState(batchId, {
         phase: 'completed',
@@ -1074,10 +1119,18 @@ export class Dispatcher {
   async waitForBatch(batchId, timeoutMs = 600_000) {
     const p = this.activeBatchPromises.get(batchId);
     if (!p) return this.store.getBatch(batchId);
-    await Promise.race([
-      p,
-      new Promise((_, reject) => setTimeout(() => reject(new Error('等待批次完成超时')), timeoutMs)),
-    ]);
+    let timer;
+    try {
+      await Promise.race([
+        p,
+        new Promise((_, reject) => {
+          timer = setTimeout(() => reject(new Error('等待批次完成超时')), timeoutMs);
+          timer.unref?.();
+        }),
+      ]);
+    } finally {
+      if (timer) clearTimeout(timer);
+    }
     return this.store.getBatch(batchId);
   }
 
@@ -1107,7 +1160,10 @@ export class Dispatcher {
     if (failed.length === 0) return batch;
 
     this.cancelledBatches.delete(batchId);
+    const retriedIds = new Set();
     for (const t of failed) {
+      this.cancelledTasks.delete(t.id);
+      retriedIds.add(t.id);
       this.store.updateTask(t.id, {
         status: 'queued',
         error_code: null,
@@ -1123,11 +1179,15 @@ export class Dispatcher {
     const refreshed = this.store.syncBatchCounters(batchId);
     const poolIds = batch.target_account_ids.length
       ? batch.target_account_ids
-      : this._eligibleAccounts().map((a) => a.id);
+      : this._eligibleAccounts(null).map((a) => a.id);
 
-    const promise = this._runBatch(batchId, poolIds);
+    const promise = this._runBatch(batchId, poolIds, { onlyTaskIds: retriedIds });
     this.activeBatchPromises.set(batchId, promise);
-    promise.finally(() => this.activeBatchPromises.delete(batchId));
+    promise.finally(() => {
+      if (this.activeBatchPromises.get(batchId) === promise) {
+        this.activeBatchPromises.delete(batchId);
+      }
+    });
     return refreshed;
   }
 
@@ -1255,9 +1315,13 @@ export class Dispatcher {
     if (!task) throw new Error('任务不存在');
     this.cancelledTasks.add(task.id);
 
-    if (task.account_id) {
-      this.pool.dropAccount(task.account_id);
-      this.runningAccountIds.delete(task.account_id);
+    const wasRunning = task.status === 'running';
+    let droppedWorker = false;
+    if (task.account_id && wasRunning) {
+      droppedWorker = this.pool.dropAccountIfRunningTask(task.account_id, task.id);
+      if (droppedWorker) {
+        this.runningAccountIds.delete(task.account_id);
+      }
     }
 
     const updated = this.store.updateTask(task.id, {
@@ -1270,7 +1334,7 @@ export class Dispatcher {
     this.events?.emit('task.updated', { batch_id: task.batch_id, task: updated });
     this.events?.emit('batch.updated', { batch: updatedBatch });
 
-    if (task.account_id) {
+    if (task.account_id && wasRunning) {
       this.store.updateAccount(task.account_id, { status: 'online', status_detail: '就绪（已中止上一任务）' });
       this.events?.emit('account.updated', { account: this.store.getAccountPublic(task.account_id) });
       // Best-effort remote chat.cancel so the cloud VM stops burning tokens too
@@ -1367,19 +1431,36 @@ export class Dispatcher {
       newCount += 1;
     }
 
+    const resolvedSet = new Set(Array.isArray(task.resolved_input_ids) ? task.resolved_input_ids : []);
+    const freshPendingInputs = (Array.isArray(res.pending_inputs) ? res.pending_inputs : []).filter((c) => {
+      const cid = c?.id || c?.page_url || '';
+      return cid ? !resolvedSet.has(cid) : true;
+    });
+    const existingPendingInputs = (Array.isArray(task.pending_inputs) ? task.pending_inputs : []).filter((c) => {
+      const cid = c?.id || c?.page_url || '';
+      return cid ? !resolvedSet.has(cid) : true;
+    });
+    const mergedPendingInputs = [...existingPendingInputs];
+    const seenCardKeys = new Set(mergedPendingInputs.map((c) => c?.id || c?.page_url || ''));
+    for (const c of freshPendingInputs) {
+      const k = c?.id || c?.page_url || '';
+      if (!k || !seenCardKeys.has(k)) {
+        if (k) seenCardKeys.add(k);
+        mergedPendingInputs.push(c);
+      }
+    }
+
     const hasChoicesChange =
       Array.isArray(res.choices) &&
       res.choices.length > 0 &&
       JSON.stringify(res.choices) !== JSON.stringify(task.choices || []);
-    const hasInputsChange =
-      Array.isArray(res.pending_inputs) &&
-      res.pending_inputs.length > 0 &&
-      JSON.stringify(res.pending_inputs) !== JSON.stringify(task.pending_inputs || []);
+    const hasInputsChange = JSON.stringify(mergedPendingInputs) !== JSON.stringify(task.pending_inputs || []);
     const hasBrowserChange =
       Boolean(res.browser_state) &&
       JSON.stringify(res.browser_state) !== JSON.stringify(task.browser_state || null);
     const hasSeqChange = Number(res.max_seq || 0) > Number(task.last_seq || 0);
-    const hasSecureChange = Boolean(res.has_secure_input) && !task.has_secure_input;
+    const nextHasSecure = mergedPendingInputs.length > 0 || (Boolean(res.has_secure_input) && freshPendingInputs.length > 0);
+    const hasSecureChange = nextHasSecure !== Boolean(task.has_secure_input);
     const recoveredFromPending = newCount > 0 && task.status !== 'completed';
 
     if (newCount > 0 || addedMedia.length > 0 || hasChoicesChange || hasInputsChange || hasBrowserChange || hasSeqChange || hasSecureChange) {
@@ -1393,9 +1474,9 @@ export class Dispatcher {
         media: existingMedia,
         commentary: mergedCommentary,
         choices: res.choices?.length ? res.choices : task.choices || [],
-        pending_inputs: res.pending_inputs?.length ? res.pending_inputs : task.pending_inputs || [],
+        pending_inputs: mergedPendingInputs,
         browser_state: res.browser_state || task.browser_state || null,
-        has_secure_input: Boolean(task.has_secure_input || res.has_secure_input || (res.pending_inputs || []).length > 0),
+        has_secure_input: nextHasSecure,
         last_seq: Math.max(Number(task.last_seq || 0), Number(res.max_seq || 0)) || task.last_seq,
       };
       if (recoveredFromPending) {
@@ -1455,30 +1536,52 @@ export class Dispatcher {
     };
   }
 
-  async _runBatch(batchId, poolAccountIds) {
+  async _runBatch(batchId, poolAccountIds, { onlyTaskIds = null } = {}) {
     const batch = this.store.getBatch(batchId);
     if (!batch) return;
 
-    const queued = batch.tasks.filter((t) => t.status === 'queued');
+    const queued = batch.tasks.filter(
+      (t) => t.status === 'queued' && (!onlyTaskIds || onlyTaskIds.has(t.id))
+    );
     if (queued.length === 0) return;
 
     const extras = this.batchExtras?.get(batchId) || {};
     const staggerSec = extras.staggerSeconds || 0;
     const maxConc = extras.maxConcurrency || 0;
     if (batch.mode === 'shard') {
-      // Dynamic work-stealing queue across all selected accounts (each account runs 1 task at a time;
-      // optional maxConcurrency limits how many accounts execute simultaneously)
+      // Dynamic work-stealing queue across all selected accounts:
+      // 1) Validate account health BEFORE taking a task (so a tripped account never swallows a queued task).
+      // 2) If maxConc < poolAccountIds.length and an active account trips checkpoint, standby healthy accounts step in.
+      // 3) If ALL selected accounts become unusable, mark leftover queued tasks failed so the batch never hangs forever.
       let cursor = 0;
       const takeNext = () => (cursor < queued.length ? queued[cursor++] : null);
-      const activePool = maxConc > 0 && maxConc < poolAccountIds.length ? poolAccountIds.slice(0, maxConc) : poolAccountIds;
+      const isAccountUsable = (acc) =>
+        Boolean(
+          acc &&
+            acc.enabled &&
+            acc.has_cookie &&
+            !acc.proxy_missing &&
+            acc.status !== 'checkpoint_required' &&
+            acc.status !== 'auth_expired'
+        );
 
-      const workers = activePool.map(async (accountId, workerIdx) => {
+      const slotCount = maxConc > 0 && maxConc < poolAccountIds.length ? maxConc : poolAccountIds.length;
+      const initialPool = poolAccountIds.slice(0, slotCount);
+      const standbyPool = poolAccountIds.slice(slotCount);
+
+      const runSlot = async (initialAccountId, workerIdx) => {
+        let accountId = initialAccountId;
         let firstTask = true;
-        while (!this.cancelledBatches.has(batchId)) {
+        while (!this.cancelledBatches.has(batchId) && cursor < queued.length) {
+          let acc = this.store.getAccountPublic(accountId);
+          while (!isAccountUsable(acc) && standbyPool.length > 0) {
+            accountId = standbyPool.shift();
+            acc = this.store.getAccountPublic(accountId);
+          }
+          if (!isAccountUsable(acc)) break;
+
           const task = takeNext();
           if (!task) break;
-          const acc = this.store.getAccountPublic(accountId);
-          if (!acc || !acc.enabled || !acc.has_cookie || acc.status === 'checkpoint_required' || acc.status === 'auth_expired') break;
           if (task.account_id !== accountId) {
             this.store.updateTask(task.id, { account_id: accountId, account_name: acc.name });
           }
@@ -1489,8 +1592,26 @@ export class Dispatcher {
           firstTask = false;
           await this._executeTask(batch, { ...task, account_id: accountId, account_name: acc.name });
         }
-      });
+      };
+
+      const workers = initialPool.map((accId, workerIdx) => runSlot(accId, workerIdx));
       await Promise.allSettled(workers);
+
+      // Fail any leftover queued tasks that could not be claimed because every account tripped or was disabled
+      if (!this.cancelledBatches.has(batchId)) {
+        for (const t of queued) {
+          const cur = this.store.getTask(t.id);
+          if (cur && cur.status === 'queued') {
+            this.store.updateTask(t.id, {
+              status: 'failed',
+              error_code: 'NO_HEALTHY_ACCOUNT',
+              error_message: '所有已选执行成员均已熔断或不可用，剩余分片任务已终止',
+              finished_at: nowIso(),
+            });
+            this.events?.emit('task.updated', { batch_id: batchId, task: this.store.getTask(t.id) });
+          }
+        }
+      }
     } else {
       // Broadcast or least_busy: run tasks across their assigned distinct accounts (with optional concurrency cap & stagger)
       await this._runWithConcurrency(queued, maxConc, async (task, idx) => {
@@ -1507,6 +1628,11 @@ export class Dispatcher {
     if (this.cancelledBatches.has(batch.id) || this.cancelledTasks.has(task.id)) {
       this.store.updateTask(task.id, { status: 'cancelled', error_code: 'CANCELLED', error_message: '已取消', finished_at: nowIso() });
       this.store.syncBatchCounters(batch.id);
+      return;
+    }
+
+    // Atomic state claim: prevents concurrent batch loops or retryFailed() from ever executing the same task twice
+    if (!this.store.claimQueuedTask(task.id)) {
       return;
     }
 
@@ -1531,7 +1657,6 @@ export class Dispatcher {
 
     this.runningAccountIds.add(runtime.id);
     this.store.updateAccount(runtime.id, { status: 'busy', status_detail: `执行批次 ${batch.title}` });
-    this.store.updateTask(task.id, { status: 'running', started_at: nowIso() });
     this.events?.emit('task.updated', { batch_id: batch.id, task: this.store.getTask(task.id) });
     this.events?.emit('account.updated', { account: this.store.getAccountPublic(runtime.id) });
 
@@ -1562,6 +1687,7 @@ export class Dispatcher {
         },
         {
           timeoutMs: (batch.wait_seconds + 90) * 1000,
+          taskId: task.id,
           onProgress: (prog) => {
             if (prog.data?.session_id) {
               const cur = this.store.getTask(task.id);

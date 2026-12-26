@@ -5,6 +5,7 @@
  * MuseHub server (127.0.0.1:4321) so external workflows can inspect accounts,
  * dispatch tasks across 10-50 isolated Muse accounts, and retrieve results.
  */
+import fs from 'node:fs';
 import path from 'node:path';
 import readline from 'node:readline';
 import { fileURLToPath } from 'node:url';
@@ -13,12 +14,26 @@ import { Store } from './db.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const PROJECT_ROOT = path.resolve(__dirname, '..');
-const BASE_URL = (process.env.MUSEHUB_URL || 'http://127.0.0.1:4321').replace(/\/$/, '');
+
+function resolveLoopbackBaseUrl(rawUrl) {
+  const cleaned = String(rawUrl || 'http://127.0.0.1:4321').trim().replace(/\/$/, '');
+  const u = new URL(cleaned);
+  if (u.protocol !== 'http:' && u.protocol !== 'https:') {
+    throw new Error(`MUSEHUB_URL must use http/https (got ${u.protocol})`);
+  }
+  if (u.hostname !== '127.0.0.1' && u.hostname !== 'localhost' && u.hostname !== '::1' && u.hostname !== '[::1]') {
+    throw new Error(`Security guardrail: MUSEHUB_URL must point to loopback (127.0.0.1 / localhost), got ${u.hostname}`);
+  }
+  return cleaned;
+}
+
+const BASE_URL = resolveLoopbackBaseUrl(process.env.MUSEHUB_URL);
 
 function resolveToken() {
   if (process.env.MUSEHUB_TOKEN) return process.env.MUSEHUB_TOKEN.trim();
   try {
     const dataDir = path.join(PROJECT_ROOT, 'data');
+    if (!fs.existsSync(path.join(dataDir, 'muse_hub.db'))) return '';
     const vault = new Vault(dataDir).init();
     const store = new Store(dataDir, vault);
     const tok = store.getApiToken();
@@ -173,7 +188,7 @@ async function callTool(name, args = {}) {
         title: args.title || 'MCP Task',
         mode: args.account_id ? 'broadcast' : 'least_busy',
         prompt_template: args.prompt,
-        account_ids: args.account_id ? [args.account_id] : [],
+        ...(args.account_id ? { account_ids: [args.account_id] } : {}),
         use_isolated_thread: args.use_isolated_thread !== false,
         expect_media: Boolean(args.expect_media),
         wait: args.wait !== false,
@@ -185,7 +200,7 @@ async function callTool(name, args = {}) {
         mode: args.mode || 'broadcast',
         prompt_template: args.prompt_template || '',
         items: args.items || [],
-        account_ids: args.account_ids || [],
+        ...(Array.isArray(args.account_ids) && args.account_ids.length > 0 ? { account_ids: args.account_ids } : {}),
         captain_account_id: args.captain_account_id || null,
         captain_max_rounds: args.captain_max_rounds ?? 1,
         captain_confirm_plan: Boolean(args.captain_confirm_plan),
@@ -214,7 +229,11 @@ async function callTool(name, args = {}) {
       return api(
         'POST',
         `/api/accounts/${encodeURIComponent(args.account_id)}/approvals/${encodeURIComponent(args.approval_id)}/decide`,
-        { decision: args.decision }
+        {
+          decision: args.decision,
+          ...(args.allow_always_scope ? { allow_always_scope: args.allow_always_scope } : {}),
+          ...(args.message_revision ? { message_revision: args.message_revision } : {}),
+        }
       );
     default:
       throw new Error(`Unknown tool: ${name}`);
@@ -246,7 +265,7 @@ rl.on('line', async (line) => {
         result: {
           protocolVersion: params?.protocolVersion || '2024-11-05',
           capabilities: { tools: {} },
-          serverInfo: { name: 'musehub-mcp', version: '1.0.0' },
+          serverInfo: { name: 'musehub-mcp', version: '1.0.1' },
         },
       });
     }

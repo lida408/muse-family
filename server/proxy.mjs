@@ -23,7 +23,7 @@ export function normalizeProxyUrl(rawUrl, { username = '', password = '' } = {})
   try {
     parsed = new URL(text);
   } catch {
-    throw new Error(`无效代理地址: ${rawUrl}`);
+    throw new Error('无效代理地址格式（请检查协议、主机与端口）');
   }
   if (!ALLOWED_PROTOCOLS.has(parsed.protocol)) {
     throw new Error(`不支持的代理协议 ${parsed.protocol}（仅支持 http / https / socks5 / socks5h）`);
