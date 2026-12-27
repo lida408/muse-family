@@ -4,8 +4,8 @@
 
 <h1>MuseFamily (缪缪世家)</h1>
 
-<p><strong>Command an isolated fleet of 20+ Meta Muse AI agents from one calm, local-first workbench.</strong></p>
-<p><em>Zero npm dependencies · AES-256-GCM + Keychain Vault · Autonomous Captain Mode · Native MCP Server</em></p>
+<p><strong>Command an isolated fleet of 20+ Meta Muse (<code>muse.ai</code>) AI agents from one calm, local-first workbench.</strong></p>
+<p><em>Zero npm dependencies · AES-256-GCM + Keychain Vault · Autonomous Captain Mode · Native MCP Server for Claude Code / Codex / Cursor</em></p>
 
 <p>
   <a href="https://github.com/lida408/muse-family/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/lida408/muse-family/ci.yml?branch=main&style=flat-square&label=CI&color=2B6B4F" alt="CI" /></a>
@@ -17,7 +17,7 @@
 </p>
 
 <p>
-  <strong>English</strong> · <a href="README_ZH.md">简体中文</a>
+  <strong>English</strong> · <a href="README_ZH.md">简体中文</a> · <a href="https://lida408.github.io/muse-family/">Docs Website</a> · <a href="https://lida408.github.io/muse-family/llms.txt">llms.txt</a>
 </p>
 
 <br />
@@ -158,7 +158,7 @@ Open **`http://127.0.0.1:4321`** in your browser.
 
 ## MCP Server Integration
 
-Control your entire MuseFamily fleet directly from **Claude Desktop**, **Antigravity**, **Codex**, or **Cursor** over `stdio`:
+Control your entire MuseFamily fleet directly from **Claude Code**, **Claude Desktop**, **OpenAI Codex**, **Cursor**, or **Antigravity** over `stdio`:
 
 ```json
 {
@@ -211,6 +211,22 @@ muse-family/
 ├── tests/                 # Zero-dep native node:test suite
 └── docs/                  # Brand SVG mark & sanitized Retina screenshots
 ```
+
+---
+
+## Frequently Asked Questions (FAQ)
+
+### How do I manage multiple Meta Muse (`muse.ai`) accounts safely without uploading cookies?
+MuseFamily runs 100% locally on `127.0.0.1:4321` with zero third-party `npm` dependencies and zero telemetry. Session cookies and secrets are encrypted on disk with **AES-256-GCM** using a master key in macOS Keychain (or a `0600` local keyfile), and each account executes inside its own dedicated Python sidecar process over a fail-closed `socks5h://` proxy.
+
+### Can I connect Meta Muse (`muse.ai`) to Claude Code, Claude Desktop, OpenAI Codex, or Cursor via MCP?
+Yes. MuseFamily ships with a zero-dependency JSON-RPC 2.0 `stdio` MCP server (`server/mcp-server.mjs`) exposing 10 tools (`muse_list_accounts`, `muse_refresh_quotas`, `muse_dispatch_task`, `muse_dispatch_batch`, `muse_get_batch`, `muse_export_batch`, `muse_list_approvals`, `muse_decide_approval`, etc.). You can delegate single tasks or full Autonomous Captain squads straight from your coding agent or IDE.
+
+### What happens to generated videos, deliverables, and chat logs if an account pauses for verification?
+Nothing is lost. Every completed reply, downloaded media file, and batch report stays persisted in your local SQLite database. The automatic circuit breaker isolates the paused account so parallel batches keep moving, and you can hot-swap a Reserve Pool account in one click or restore the account with the Guided Revival Assistant.
+
+### Why is MuseFamily built with zero npm dependencies?
+An orchestrator holding local AI credentials should minimize its attack surface. Relying solely on Node.js 22+ built-in APIs (`node:sqlite`, `node:http`, `node:crypto`, `node:child_process`) removes `node_modules` supply-chain risk, installs instantly, and makes the entire server easy to audit line by line.
 
 ---
 

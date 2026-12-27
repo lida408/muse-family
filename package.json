@@ -5,16 +5,22 @@
   "type": "module",
   "license": "AGPL-3.0-only",
   "description": "Local-first, zero-npm-dependency multi-account fleet orchestrator, Captain Mode engine, and MCP server for Meta Muse (muse.ai)",
+  "homepage": "https://lida408.github.io/muse-family/",
   "repository": {
     "type": "git",
     "url": "https://github.com/lida408/muse-family.git"
   },
   "keywords": [
     "meta-muse",
+    "muse-ai",
     "ai-agents",
     "multi-agent",
     "orchestrator",
     "mcp-server",
+    "model-context-protocol",
+    "claude-code",
+    "codex",
+    "cursor",
     "local-first",
     "agent-fleet",
     "zero-dependencies"

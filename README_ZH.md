@@ -4,8 +4,8 @@
 
 <h1>缪缪世家 · MuseFamily</h1>
 
-<p><strong>100% 本地运行、进程级隔离的 Meta Muse 多账号军团指挥台</strong></p>
-<p><em>零 npm 依赖 · AES-256-GCM + Keychain 本地加密 · 队长自主统筹模式 · 原生 MCP Server</em></p>
+<p><strong>100% 本地运行、进程级隔离的 Meta Muse (<code>muse.ai</code>) 多智能体指挥台与原生 MCP Server</strong></p>
+<p><em>零 npm 依赖 · AES-256-GCM + Keychain 本地加密 · 队长自主统筹模式 · 支持 Claude Code / Codex / Cursor</em></p>
 
 <p>
   <a href="https://github.com/lida408/muse-family/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/lida408/muse-family/ci.yml?branch=main&style=flat-square&label=CI&color=2B6B4F" alt="CI" /></a>
@@ -17,7 +17,7 @@
 </p>
 
 <p>
-  <a href="README.md">English</a> · <strong>简体中文</strong>
+  <a href="README.md">English</a> · <strong>简体中文</strong> · <a href="https://lida408.github.io/muse-family/zh/">中文官网</a> · <a href="https://lida408.github.io/muse-family/llms.txt">llms.txt</a>
 </p>
 
 <br />
@@ -172,6 +172,22 @@ npm start
   }
 }
 ```
+
+---
+
+## 常见问题（FAQ）
+
+### 如何在不上传 Cookie 给第三方网站的前提下，本机同时管理多个 Meta Muse（`muse.ai`）？
+缪缪世家完全运行在本机 `127.0.0.1:4321`，后端零第三方 `npm` 依赖、零遥测。所有登录态与敏感凭据通过 **AES-256-GCM + macOS Keychain**（或 `0600` 本地密钥）加密存储，每个成员独占独立的 Python Sidecar 进程与防 DNS 泄漏的 `socks5h://` 断路代理。
+
+### 怎么把 Meta Muse 接到 Claude Code、Claude Desktop、Codex 或 Cursor 里用？
+项目自带零依赖原生 `stdio` MCP Server（`server/mcp-server.mjs`），提供账号健康体检、实时周额度刷新、单任务智能路由、并发群发/分片/队长统筹、报告导出与云电脑审批等 10 个标准工具，在控制台「网络与设置 -> 安全 & MCP 联动」中可一键复制完整配置。
+
+### 如果某个成员中途触发复核，之前生成的视频和对话记录会丢失吗？
+不会。所有历史回复、本地下载的成片与批次报告都会 100% 保存在本地 SQLite 中。自动熔断会第一时间隔离异常成员不拖慢全队，你可以一键切换预备役顶替，或通过引导复活向导从容恢复。
+
+### 为什么坚持做到「零第三方 npm 依赖」？
+掌管本地 AI 凭据的工具越纯净越让人放心。后端纯用 Node.js 22+ 内置模块（`node:sqlite`、`node:http`、`node:crypto`）构建，没有庞大的 `node_modules` 供应链风险，源码轻量透明、随时可逐行审计。
 
 ---
 

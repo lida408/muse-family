@@ -1,0 +1,33 @@
+# MuseFamily (缪缪世家)
+
+> Local-first, zero-npm-dependency open-source multi-account fleet orchestrator, Autonomous Captain Mode engine, and native stdio MCP server for Meta Muse (muse.ai).
+
+MuseFamily lets builders, researchers, and creative teams command 10 to 50+ isolated Meta Muse (`muse.ai`) AI agents from a single local workbench (`127.0.0.1:4321`) or directly from **Claude Code**, **Claude Desktop**, **OpenAI Codex**, **Cursor**, and **Antigravity** over Model Context Protocol (`stdio`). Every session cookie stays 100% on the user's machine inside an AES-256-GCM + OS Keychain vault—never uploaded to any third-party SaaS cloud.
+
+## Core Facts
+
+- **Repository**: https://github.com/lida408/muse-family
+- **Website (EN)**: https://lida408.github.io/muse-family/
+- **Website (简体中文)**: https://lida408.github.io/muse-family/zh/
+- **Complete LLM Context**: https://lida408.github.io/muse-family/llms-full.txt
+- **License**: AGPL-3.0-only (Free & Open Source)
+- **Runtime**: Node.js `>= 22.17.0` (built-in `node:sqlite`, `node:http`, `node:crypto`) + isolated Python `3.11+` sidecar (`.venv` with `muse-cli` and `curl-cffi`)
+- **Third-Party npm Dependencies**: `0` (zero `node_modules` supply-chain surface)
+- **Supported Platforms**: macOS, Linux, Windows
+- **Latest Release**: `v1.0.0` (includes 8 official EN & 中文 vertical demo videos)
+
+## Key Capabilities
+
+- **Autonomous Captain Mode**: 4-stage local pipeline (Plan -> Parallel Dispatch -> Autonomous Follow-up Review -> 0-100 Scoring & Executive Report) where one Muse agent coordinates a full squad.
+- **Round-2 Inbox-Zero Focus Queue**: Superhuman-style keyboard modal (`Cmd/Ctrl + Enter`) that collects follow-up questions, native Muse option pills, cloud-computer Sentinel approvals, and encrypted credential autofills from 20+ parallel runs into one rapid triage flow.
+- **OS Process & Fail-Closed Network Isolation**: One dedicated Python sidecar process per account, dedicated Chrome `--user-data-dir` synced via CDP `Emulation.setTimezoneOverride` to the proxy's IANA timezone, and fail-closed `socks5h://` routing (never silently falls back to host IP).
+- **IP Purity Radar & Reserve Pool**: Probes Residential/ISP vs. Mobile vs. Datacenter exit IPs, isolates flagged accounts automatically via circuit breaker, preserves 100% of completed deliverables and chat history, and hot-swaps Reserve Pool accounts in one click.
+- **Native Stdio MCP Server (`server/mcp-server.mjs`)**: Exposes 10 structured MCP tools so Claude Code, Claude Desktop, Codex, Cursor, and Antigravity can inspect fleet quotas, run broadcast/shard/captain batches, download generated media, and approve cloud VM actions.
+
+## Documentation & Resources
+
+- [English README](https://github.com/lida408/muse-family/blob/main/README.md): Overview, security invariants, quick start, and MCP setup.
+- [Chinese README (简体中文)](https://github.com/lida408/muse-family/blob/main/README_ZH.md): 中文完整介绍、架构说明与 3 分钟上手指南。
+- [Official Launch Films (v1.0.0)](https://github.com/lida408/muse-family/releases/tag/v1.0.0): 4 visual styles x bilingual (8 vertical 1080p MP4 showcase videos).
+- [Full Technical Reference for LLMs](https://lida408.github.io/muse-family/llms-full.txt): Complete MCP schemas, comparisons, architecture details, and bilingual FAQ.
+- [GitHub Discussions](https://github.com/lida408/muse-family/discussions): Architectural deep dives, Q&A, and community workflows.
