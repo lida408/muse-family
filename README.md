@@ -14,6 +14,7 @@
   <img src="https://img.shields.io/badge/Encryption-AES--256--GCM-1E1D1B?style=flat-square" alt="AES-256-GCM" />
   <img src="https://img.shields.io/badge/MCP-Ready-C96442?style=flat-square" alt="MCP Ready" />
   <img src="https://img.shields.io/badge/Node.js-%3E%3D22.17-54514A?style=flat-square" alt="Node 22+" />
+  <a href="https://www.tensorblock.co/mcp/servers/github-lida408-muse-family-f3ae1915"><img src="https://mcp-index.tensorblock.co/v1/servers/github-lida408-muse-family-f3ae1915/badge.svg" alt="Indexed on TensorBlock MCP Index" /></a>
 </p>
 
 <p>
