@@ -1,169 +1,148 @@
 <div align="center">
 
-<img src="docs/assets/logo.svg" alt="缪缪世家 Logo" width="92" height="92" />
+<img src="docs/assets/logo.svg" alt="缪缪世家 · MuseFamily / MuseFleet MCP Logo" width="92" height="92" />
 
-<h1>缪缪世家 · MuseFamily</h1>
+<h1>缪缪世家 · MuseFamily / MuseFleet MCP</h1>
 
-<p><strong>100% 本地运行、进程级隔离的 Meta Muse (<code>muse.ai</code>) 多智能体指挥台与原生 MCP Server</strong></p>
-<p><em>零 npm 依赖 · AES-256-GCM + Keychain 本地加密 · 队长自主统筹模式 · 支持 Claude Code / Codex / Cursor</em></p>
+<p><strong>零第三方 npm 依赖的本地 Meta Muse (<code>muse.ai</code>) 多智能体协同工坊与原生 Stdio MCP Server</strong></p>
+<p><em>一行 <code>npx</code> 即开即用 · 免账号 10 秒体验 5 智能体队长实战 · 单号多角色评审团 · 多智能体进程隔离 · 原生接入 Claude Code / Codex / Cursor</em></p>
 
 <p>
   <a href="https://github.com/lida408/muse-family/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/lida408/muse-family/ci.yml?branch=main&style=flat-square&label=CI&color=2B6B4F" alt="CI" /></a>
-  <a href="LICENSE"><img src="https://img.shields.io/badge/License-AGPL--3.0-C96442?style=flat-square" alt="AGPL-3.0 License" /></a>
-  <img src="https://img.shields.io/badge/npm_%E4%BE%9D%E8%B5%96-0-2B6B4F?style=flat-square" alt="零 npm 依赖" />
-  <img src="https://img.shields.io/badge/%E5%8A%A0%E5%AF%86-AES--256--GCM-1E1D1B?style=flat-square" alt="AES-256-GCM" />
-  <img src="https://img.shields.io/badge/MCP-Ready-C96442?style=flat-square" alt="MCP Ready" />
-  <img src="https://img.shields.io/badge/Node.js-%3E%3D22.17-54514A?style=flat-square" alt="Node 22+" />
+  <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-2B6B4F?style=flat-square" alt="MIT 开源协议" /></a>
+  <img src="https://img.shields.io/badge/version-v1.1.0-C96442?style=flat-square" alt="v1.1.0" />
+  <img src="https://img.shields.io/badge/npm_%E4%BE%9D%E8%B5%96-0-1E1D1B?style=flat-square" alt="0 npm 依赖" />
+  <img src="https://img.shields.io/badge/MCP-Ready_(10_Tools)-C96442?style=flat-square" alt="MCP Ready" />
+  <img src="https://img.shields.io/badge/npx-%E4%B8%80%E9%94%AE%E5%90%AF%E5%8A%A8-2B6B4F?style=flat-square" alt="npx 一键启动" />
+  <a href="https://github.com/lida408/muse-family/stargazers"><img src="https://img.shields.io/github/stars/lida408/muse-family?style=flat-square&color=C96442" alt="GitHub Stars" /></a>
 </p>
 
 <p>
-  <a href="README.md">English</a> · <strong>简体中文</strong> · <a href="https://lida408.github.io/muse-family/zh/">中文官网</a> · <a href="https://lida408.github.io/muse-family/llms.txt">llms.txt</a>
-</p>
-
-<br />
-
-<img src="docs/images/workbench-captain.png" alt="缪缪世家工作台（队长带队模式）" width="100%" />
-
-<p>
-  <a href="https://github.com/lida408/muse-family/releases/tag/v1.0.0"><strong>观看 4 套风格官方宣传片（v1.0.0 Release · 中英 8 支 1080p 全收录）→</strong></a>
+  <a href="README.md">English</a> · <strong>简体中文</strong> · <a href="https://lida408.github.io/muse-family/zh/">中文官网与在线演示</a> · <a href="https://lida408.github.io/muse-family/llms.txt">llms.txt</a>
 </p>
 
 </div>
 
----
+```bash
+npx -y github:lida408/muse-family
+```
 
-## 为什么做「缪缪世家」？
+<div align="center">
+  <sub>免手动克隆 · 零第三方 <code>npm</code> 包 · 自动初始化隔离 Python <code>.venv</code> · 浏览器打开 <code>http://127.0.0.1:4321</code> 即可免账号实测 5 智能体队长流水线</sub>
+</div>
 
-单个 Meta Muse Agent 已经足够好用，但当你同时调度 **10 个、20 个甚至 50 个 Muse 账号**并发干活时，立刻会撞上四堵墙：
-1. **隐私不放心**：第三方云端叠号 SaaS 要求你把 Cookie 交到别人服务器，资产安全完全失控。
-2. **环境串味与连坐风控**：同出口 IP、同浏览器指纹、瞬时并发轰炸极易批量触发风控验证。
-3. **第二轮手忙脚乱**：群发很爽，但 20 个号同时弹出追问、云电脑操作审批或安全输入卡时，来回切窗口直接崩溃。
-4. **坏号丢成果**：一旦某个号需要验证或退场，过去生成的脚本、成片与对话记录随之散落丢失。
-
-**缪缪世家（MuseFamily）** 将全套能力彻底收敛到你自己的本机：
-
-- **零云端托管 · 零 npm 第三方依赖**：后端纯基于 Node.js 22+ 原生模块（`node:sqlite`、`node:http`、`node:crypto`）构建，仅监听 `127.0.0.1`，零遥测、零供应链隐患。
-- **OS 进程级隔离 + Fail-Closed 断路器**：每个账号运行在独立的 Python Sidecar 子进程与独立 Chrome 资料库中，强制升级 `socks5h://` 防 DNS 泄漏；代理不可达直接阻断，**绝不静默回退暴露本机真实 IP**。
-- **队长自主带队（Captain Mode）**：指定一名队长自动规划命名与分工、全军并行执行、自动巡检反问与纠偏、按 0–100 评分并自动标星优胜者，最终出具一份高管级总汇报。
-- **第二轮专注收口流（Inbox-Zero Focus Queue）**：像 Superhuman 一样把所有待拍板成员、原生选项按钮、云电脑审批与加密预填卡收进单一弹窗，逐个击破秒清待办。
-- **反风控护盾 + 人性化引导复活 + 预备役热切换**：内置住宅 / 移动 / 机房 IP 纯度体检、自动风控熔断隔离、独享 Chrome 时区/语言自动对齐、预备役一键无缝顶替（**100% 永久保留所有历史成果与视频成片**）。
-
----
-
-## 核心方案对比
-
-| 核心能力 | 缪缪世家（本地开源） | 云端 SaaS 叠号工具 | 手动多开浏览器窗口 |
-| :--- | :---: | :---: | :---: |
-| **Cookie 凭据 100% 留在本机** | 是（AES-256-GCM + Keychain） | 否（需上传至第三方云端） | 是 |
-| **每号独立进程 + Fail-Closed 独立代理** | 是（强制 `socks5h://` 防泄漏） | 共享云端机房出口 | 极易串环境 |
-| **队长自动统筹 / 命名 / 巡检 / 评分** | 原生 4 阶段闭环 | 无 | 无 |
-| **第二轮专注队列 + 原位加密预填** | 原生内置 | 无 | 来回切标签页崩溃 |
-| **IP 纯度雷达 + Chrome 时区自动对齐** | 原生内置（住宅/移动/机房） | 黑盒不可见 | 手动折腾 |
-| **预备役一键顶替 & 成果 100% 保留** | 原生内置 | 封号即丢记录 | 退出即散落 |
-| **原生 MCP Server（Claude / Codex / IDE）** | 原生 `stdio` 接入 | 封闭界面 | 无 |
-| **前端与服务端 npm 依赖数量** | **0 个第三方包** | 闭源黑盒 | N/A |
-
----
-
-## 功能实景预览
-
-### 1. 队长自主带队（规划 -> 并行 -> 巡检 -> 评分总汇报）
-只需对队长下达一句团队总目标，系统自动完成四阶段闭环：自主制定策略并解决命名冲突、并发派发给全部隔离队员、后台自动巡检并拍板反问、对全员交付打分标星并导出 Markdown / JSON 总报告。
+<br />
 
 <p align="center">
-  <img src="docs/images/captain-report.png" alt="队长模式 4 阶段流水线与评分榜" width="100%" />
+  <img src="docs/assets/hero-demo-zh.gif" alt="缪缪世家 5 智能体队长模式实机演示" width="100%" />
 </p>
 
-### 2. 第二轮专注处理队列（Inbox-Zero Focus Queue）
-再也不用在一屏 20 张卡片之间来回滚动找谁在反问。点击「逐个处理待办」，系统依次呈现每位卡住的成员，支持**点击 Muse 原生选项直发**、快捷回话模板、原地批准云电脑操作以及本机加密预填本，按 `⌘ + Enter` 发送后自动切到下一位。
+---
+
+## 覆盖 99% 开发者的三档工作流（0 号 / 1 号 / 团队编队）
+
+不论你只是想花 10 秒看懂多智能体协同效果、手里只有 **1 个日常自用 `muse.ai` 账号**，还是团队内部需要并行调度多角色研究与创作小队，**缪缪世家（`MuseFamily / MuseFleet MCP`）** 都能在 **100% 本机 `127.0.0.1`** 上即刻跑通：
+
+| 使用场景 | 开箱即用体验 |
+| :--- | :--- |
+| **0 账号（零门槛实机体验）** | 打开 `http://127.0.0.1:4321`，点击 **`⚡ 免账号一键体验 5 智能体队长实战`**（`Live 5-Agent Sandbox Demo`），10 秒内完整观看队长拆解任务、5 名专职智能体（架构 / 实现 / 安全审校 / 增长 / 质检）并行流式交付、`0–100` 自动评分标星与高管级汇总报告。 |
+| **1 个账号（个人主力开发者）** | 点击 **`🔍 自动识别本机浏览器会话`**，一键接入本机 Chrome / Arc / Brave / Edge 已登录的 `muse.ai` 会话；直接开启 **单号多角色评审团（`架构师 · 实现者 · 审校官`）** 三视角协同推理，或通过原生 `stdio` MCP（`musefleet-mcp`）接入 **Claude Code、Codex、Cursor**。 |
+| **2–20+ 账号（团队多智能体编队）** | 每个智能体运行在独立的操作系统级 Python Sidecar 子进程中，配备 **AES-256-GCM + 系统钥匙串**本地加密保险库、Superhuman 式**第二轮专注收口队列（Focus Queue）**、备用编队无缝热切换（历史交付物 100% 留存本地 SQLite）以及 Fail-Closed `socks5h://` 独立会话路由。 |
+
+---
+
+## 核心工程特性
+
+- **零云端托管 · 零第三方 npm 依赖**：服务端纯基于 Node.js 22+ 原生内置模块（`node:sqlite`、`node:http`、`node:crypto`、`node:child_process`）编写，**0 个第三方 `npm` 依赖包**，仅监听本机回环地址 `127.0.0.1`，零遥测上报，源码可逐行审计。
+- **中英双语（`中文 / EN`）自适应工作台**：根据浏览器语言自动切换中英文专业界面，侧栏底部支持一键无缝切换 **`EN / 中文`** 与深浅色主题。
+- **队长自主统筹模式（Captain Mode 四阶段闭环）**：下达一句高层目标，自动完成 **策略拆解 → 并发派单 → 自动巡检追问 → `0–100` 量化评分与总报告合成**，一键导出结构化 Markdown / JSON 交付物。
+- **第二轮专注收口队列（Inbox-Zero Focus Queue）**：当多个智能体完成首轮推理并返回补充选项、追问或云端沙箱审批提示时，收拢进单一键盘驱动弹窗（`⌘/Ctrl + Enter` 发送并自动切下一位），告别多标签页来回切换。
+- **进程级边界与 Fail-Closed 网络隔离**：每个会话拥有独立 Python Sidecar 子进程、独立 Chrome 用户目录（通过 CDP 自动同步目标 IANA 时区）以及规范化 `socks5h://` 远程解析路由；链路异常时严格断路拦截，绝不静默回退混淆出口。
+
+---
+
+## 工作台实景预览
+
+### 1. 多智能体协同工坊与免账号一键沙盒
+支持零账号秒开 5 智能体实战演示、一键识别本机浏览器登录态，或按需发起群发比稿（`Broadcast`）、列表分片（`Shard {{item}}`）、空闲择优（`Least-Busy`）与队长统筹（`Captain`）。
 
 <p align="center">
-  <img src="docs/images/focus-queue.png" alt="第二轮专注处理队列" width="100%" />
+  <img src="docs/images/workbench-captain.png" alt="缪缪世家多智能体工坊与队长派单界面" width="100%" />
 </p>
 
-### 3. 家族军团看板、自动风控熔断与引导复活向导
-一目了然掌握每位成员的官方实时周余量、附赠 Token 额度与出口 IP 纯度。遇到安全复核自动熔断保护（绝不拖累全军），点「一键复活」直接展示该号专属邮箱（自动复制）、AES-256-GCM 加密保管的收件链接、顺手切换住宅代理，并拉起**自动对齐目标地区时区**的独立 Chrome 窗口。
+### 2. 队长自主统筹（规划 -> 并行 -> 巡检 -> 量化评分总报告）
+同屏对比各专职智能体产出的架构表、代码片段与审校清单，自动按 `0–100` 打分标星优胜方案，并生成可一键导出的高管汇总报告。
+
+<p align="center">
+  <img src="docs/images/captain-report.png" alt="队长模式四阶段流水线、评分榜与完整交付报告" width="100%" />
+</p>
+
+### 3. 第二轮专注处理队列（Inbox-Zero Focus Queue）
+将所有待确认选项胶囊、补充输入与云电脑操作审批集中在单一专注窗口中，支持本机 AES-256-GCM 加密凭据快速填入与快捷键极速流转。
+
+<p align="center">
+  <img src="docs/images/focus-queue.png" alt="第二轮专注处理队列（Inbox-Zero Focus Queue）" width="100%" />
+</p>
+
+### 4. 智能体编队健康看板、备用池热切换与独立网络会话隔离
+实时查看各智能体周额度进度、会话在线状态与出口网络诊断；单个会话暂停复核时自动触发熔断隔离，不阻塞并行批次，所有已完成文本、媒体与报告 **100% 持久化保存在本地 SQLite**。
 
 <table>
   <tr>
     <td width="50%">
-      <img src="docs/images/members-shield.png" alt="家族成员与风控熔断保护" width="100%" />
+      <img src="docs/images/members-shield.png" alt="智能体编队健康度与备用池无缝切换" width="100%" />
     </td>
     <td width="50%">
-      <img src="docs/images/revival-assistant.png" alt="引导复活向导弹窗" width="100%" />
+      <img src="docs/images/proxy-purity.png" alt="独立网络会话隔离与出口链路时区诊断" width="100%" />
     </td>
   </tr>
 </table>
 
-### 4. IP 纯度体检雷达与 Clash 独立副进程分流
-批量检测代理池出口是干净的 **住宅/ISP**、**移动网络** 还是高风控 **机房 IP**，并记录对应 ASN 与 IANA 时区。支持只读方式读取 Clash 节点，在本机启动严格隔离的副进程分流端口（`127.0.0.1:17901+`，关闭 TUN/LAN，绝不修改主网络代理、DNS 或防火墙）。
-
-<p align="center">
-  <img src="docs/images/proxy-purity.png" alt="IP 纯度雷达与独立代理池" width="100%" />
-</p>
-
 ---
 
-## 隔离与安全架构
-
-```mermaid
-flowchart LR
-    UI["Web 控制台 / MCP 客户端<br/>(仅 127.0.0.1 + Bearer Token)"] --> GW["Node.js 22+ 本地网关<br/>(零第三方 npm 依赖)"]
-    GW --> DB["SQLite + AES-256-GCM 保险库<br/>(macOS Keychain / 0600 主密钥)"]
-    GW --> P1["独立 Sidecar 进程 #1<br/>(隔离环境 + Cookie A)"]
-    GW --> P2["独立 Sidecar 进程 #2<br/>(隔离环境 + Cookie B)"]
-    GW --> PN["独立 Sidecar 进程 #N<br/>(隔离环境 + Cookie N)"]
-    P1 --> PX1["独立代理 #1 (socks5h://)<br/>断路防泄漏 · 美国住宅"]
-    P2 --> PX2["独立代理 #2 (socks5h://)<br/>断路防泄漏 · 日本住宅"]
-    PN --> PXN["独立代理 #N (socks5h://)<br/>断路防泄漏 · 欧洲住宅"]
-    PX1 --> MUSE["Meta Muse 云端电脑"]
-    PX2 --> MUSE
-    PXN --> MUSE
-```
-
----
-
-## 3 分钟快速上手
+## 快速上手（`npx` 一行启动或源码克隆）
 
 ### 环境要求
-- **Node.js `>= 22.17.0`**（原生内置 `node:sqlite`，**无需 `npm install`**）
-- **Python `3.11+`**（推荐使用 [`uv`](https://docs.astral.sh/uv/) 管理隔离虚拟环境）
-- **Google Chrome**（可选，用于单号独立窗口可视化登录与引导复活）
+- **Node.js `>= 22.17.0`**（使用内置 `node:sqlite`，**无需 `npm install`**）
+- **Python `3.11+`**（若已安装 `uv` 将自动极速构建，未安装则自动回退标准 `python3 -m venv`）
+- **跨平台支持**：macOS、Linux、Windows 开箱即用（自动适配 Windows/Unix 虚拟环境路径与系统钥匙串 / `0600` 本地主密钥）
 
-### 1. 克隆项目并初始化隔离 Python 环境
+### 方式一：`npx` 一行命令免克隆启动（推荐）
+```bash
+npx -y github:lida408/muse-family
+```
+启动后浏览器访问 **`http://127.0.0.1:4321`**，即可直接点击 **`⚡ 免账号一键体验 5 智能体队长实战`** 或 **`🔍 自动识别本机浏览器会话`**。
+
+### 方式二：克隆源码与运行测试套件
 ```bash
 git clone https://github.com/lida408/muse-family.git
 cd muse-family
 
-# 自动创建项目内 .venv 并安装 muse-cli 与 curl-cffi
+# 初始化项目内隔离 .venv（安装 muse-cli、curl-cffi 与 pyyaml）
 npm run setup:python
-```
 
-### 2. 运行零依赖测试套件验证环境
-```bash
+# 运行零依赖原生 node:test 自动化测试
 npm test
-```
 
-### 3. 启动本地指挥台
-```bash
+# 启动本地工作台（http://127.0.0.1:4321）
 npm start
 ```
-浏览器访问 **`http://127.0.0.1:4321`** 即可开始使用。
 
-> **可选 Chrome 一键导号扩展**：在 `chrome://extensions` 开启「开发者模式」，点「加载未打包的扩展程序」选中本仓库的 `chrome-extension/` 目录（仅 40 行纯原生 JS），即可一键将当前已登录的 Muse 号导入指挥台。
+> **可选浏览器会话桥接扩展**：在 `chrome://extensions` 开启开发者模式，加载仓库内 `chrome-extension/` 目录（约 40 行纯原生可读 JS），即可一键同步当前浏览器的 `muse.ai` 会话至本机保险库。
 
 ---
 
-## MCP 接入配置（Antigravity / Claude / Codex / Cursor）
+## 原生 MCP Server 接入（Claude Code / Codex / Cursor / Antigravity）
 
-在「网络与设置 -> 安全 & MCP 联动」中可一键复制带本机真实 Token 的配置，粘贴进任意支持 MCP 的客户端即可在日常编码或创作项目里直接调度全员：
+在工作台 **「网络与设置 -> 安全 & MCP 联动」**（英文界面：**`Network & Settings -> Security & MCP`**）中可一键复制带本机 Token 的配置片段，直接粘贴到你的 IDE 或编码 Agent 中：
 
+### 免克隆 `npx` MCP 配置
 ```json
 {
   "mcpServers": {
-    "musehub": {
-      "command": "node",
-      "args": ["/你的绝对路径/muse-family/server/mcp-server.mjs"],
+    "musefleet": {
+      "command": "npx",
+      "args": ["-y", "github:lida408/muse-family", "mcp"],
       "env": {
         "MUSEHUB_URL": "http://127.0.0.1:4321",
         "MUSEHUB_TOKEN": "YOUR_LOCAL_API_TOKEN"
@@ -173,31 +152,75 @@ npm start
 }
 ```
 
+### 本地源码克隆 MCP 配置
+```json
+{
+  "mcpServers": {
+    "musefleet": {
+      "command": "node",
+      "args": ["/你的绝对路径/muse-family/server/mcp-server.mjs"],
+      "env": {
+        "MUSEHUB_URL": "http://127.0.0.1:4321"
+      }
+    }
+  }
+}
+```
+*（同机源码模式下若省略 `MUSEHUB_TOKEN`，`server/mcp-server.mjs` 会通过本机保险库自动读取本地回环 Token。）*
+
+### 10 个标准 MCP 工具一览
+| 工具名称 | 功能说明 |
+| :--- | :--- |
+| `muse_list_accounts` | 查询在线与备用智能体健康度、周额度百分比与会话路由状态 |
+| `muse_check_account` | 实时检测指定智能体的出口链路诊断与 `muse.ai` 会话连通性 |
+| `muse_refresh_quotas` | 并行刷新全队实时官方周额度与重置周期 |
+| `muse_dispatch_task` | 向指定或最空闲智能体派发单任务（支持等待媒体产物下载落盘） |
+| `muse_dispatch_batch` | 并发执行 `broadcast`、`shard`（`{{item}}`）、`least_busy` 或 `captain` 队长模式 |
+| `muse_get_batch` / `muse_list_batches` | 读取队长拆解方案、各成员交付全文、`0–100` 评分排名与本地媒体路径 |
+| `muse_export_batch` | 一键导出结构化 Markdown 批次总报告 |
+| `muse_list_approvals` / `muse_decide_approval` | 查看并决策（`allow_once` / `allow_always` / `deny`）云端沙箱待审批操作 |
+
 ---
 
-## 常见问题（FAQ）
+## 方案对比
 
-### 如何在不上传 Cookie 给第三方网站的前提下，本机同时管理多个 Meta Muse（`muse.ai`）？
-缪缪世家完全运行在本机 `127.0.0.1:4321`，后端零第三方 `npm` 依赖、零遥测。所有登录态与敏感凭据通过 **AES-256-GCM + macOS Keychain**（或 `0600` 本地密钥）加密存储，每个成员独占独立的 Python Sidecar 进程与防 DNS 泄漏的 `socks5h://` 断路代理。
+| 核心维度 | 缪缪世家 (`MuseFamily / MuseFleet MCP`) | 第三方云端托管工具 | 单会话 CLI / 手动切浏览器 |
+| :--- | :---: | :---: | :---: |
+| **0 账号 10 秒实机沙盒体验** | 原生内置（`POST /api/demo/run`） | 无 | 仅终端或无 |
+| **单账号多角色评审团模式** | 原生支持（`架构 · 实现 · 审校`） | 无 | 单线程串行问答 |
+| **会话凭据与数据归属** | **100% 本机加密**（AES-256-GCM + Keychain） | 需上传至他人服务器 | 本机浏览器或磁盘 |
+| **进程级边界与网络隔离** | 独立 Python Sidecar + Fail-Closed `socks5h://` | 共享远程出口池 | 手动维护多窗口易混淆 |
+| **队长自主拆单与 `0–100` 评分** | 内置四阶段自动化流水线 | 无 | 无 |
+| **第二轮专注收口与云沙箱审批** | 单一弹窗快捷键极速批处理 | 无 | 多标签页逐个排查 |
+| **原生 Stdio MCP 协议支持** | 10 个标准工具（`musefleet-mcp`） | 封闭网页界面 | 无标准多智能体编排 |
+| **JS 第三方依赖与开源协议** | **0 npm 依赖 · MIT 宽松开源** | 闭源黑盒 | 依具体工具而定 |
 
-### 怎么把 Meta Muse 接到 Claude Code、Claude Desktop、Codex 或 Cursor 里用？
-项目自带零依赖原生 `stdio` MCP Server（`server/mcp-server.mjs`），提供账号健康体检、实时周额度刷新、单任务智能路由、并发群发/分片/队长统筹、报告导出与云电脑审批等 10 个标准工具，在控制台「网络与设置 -> 安全 & MCP 联动」中可一键复制完整配置。
+---
 
-### 如果某个成员中途触发复核，之前生成的视频和对话记录会丢失吗？
-不会。所有历史回复、本地下载的成片与批次报告都会 100% 保存在本地 SQLite 中。自动熔断会第一时间隔离异常成员不拖慢全队，你可以一键切换预备役顶替，或通过引导复活向导从容恢复。
+## 隔离与安全架构
 
-### 为什么坚持做到「零第三方 npm 依赖」？
-掌管本地 AI 凭据的工具越纯净越让人放心。后端纯用 Node.js 22+ 内置模块（`node:sqlite`、`node:http`、`node:crypto`）构建，没有庞大的 `node_modules` 供应链风险，源码轻量透明、随时可逐行审计。
+```mermaid
+flowchart LR
+    UI["中英双语 Web 工坊 / MCP 客户端<br/>(仅 127.0.0.1 + Bearer Token)"] --> GW["Node.js 22+ 本地网关<br/>(0 npm 依赖 · MIT 开源)"]
+    GW --> DEMO["免账号沙盒引擎<br/>(5 智能体实时 SSE 演示流)"]
+    GW --> DB["SQLite + AES-256-GCM 保险库<br/>(系统钥匙串 / 0600 主密钥)"]
+    GW --> P1["独立 Sidecar 进程 #1<br/>(隔离环境 + 会话 A)"]
+    GW --> PN["独立 Sidecar 进程 #N<br/>(隔离环境 + 会话 N)"]
+    P1 --> PX1["独立路由 #1 (socks5h://)<br/>Fail-Closed 断路保护 · 时区同步"]
+    PN --> PXN["独立路由 #N (socks5h://)<br/>Fail-Closed 断路保护 · 时区同步"]
+    PX1 --> MUSE["Meta Muse 云端沙箱 (muse.ai)"]
+    PXN --> MUSE
+```
 
 ---
 
 ## 开源协议与合规声明
 
-- **开源协议**：本项目采用 **[GNU Affero General Public License v3.0 (AGPL-3.0)](LICENSE)** 协议开源。欢迎个人与团队免费学习、自部署与二次开发；如基于本项目修改并对外提供网络/SaaS 服务，请遵守 AGPL-3.0 协议同等开源全部修改源码。
-- **免责与合规声明**：MuseFamily 为独立本地多智能体编排工具，与 Meta Platforms, Inc. 无任何官方隶属或背书关系。请使用者严格遵守目标平台服务条款与所在地区法律法规，切勿用于绕过平台安全校验或实施任何滥用行为。
+- **开源协议**：本项目自 `v1.1.0` 起采用宽松的 **[MIT License](LICENSE)** 开源，个人开发者、学术研究与商业团队均可自由使用、修改与集成。
+- **独立与合规声明**：缪缪世家（`MuseFamily / MuseFleet MCP`）为独立开源的本地多智能体协同与 MCP 编排工具，与 Meta Platforms, Inc. 无任何官方隶属或背书关系。请使用者遵守目标平台服务条款与当地法律法规。
 
 ---
 
 <div align="center">
-  <sub>如果「缪缪世家」帮你省下了成倍的切换与调度时间，欢迎点亮右上角的 Star 支持我们！</sub>
+  <strong>如果「缪缪世家 · MuseFamily (MuseFleet MCP)」帮你省下了多智能体协作与 MCP 接入时间，欢迎前往 <a href="https://github.com/lida408/muse-family">★ GitHub 点亮一颗 Star</a> 支持开源！</strong>
 </div>

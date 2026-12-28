@@ -3,9 +3,9 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>缪缪世家 (MuseFamily) — 零依赖本地 Meta Muse (muse.ai) 多智能体指挥台与 MCP Server</title>
-  <meta name="description" content="100% 本地运行、零第三方 npm 依赖的 Meta Muse (muse.ai) 多智能体编排指挥台。内置 AES-256-GCM + Keychain 本地加密、队长自主带队、第二轮专注队列、防 DNS 泄漏断路代理隔离，以及原生 stdio MCP Server（支持 Claude Code / Codex / Cursor）。" />
-  <meta name="keywords" content="缪缪世家, MuseFamily, Meta Muse, muse.ai, Meta Muse 多智能体, Meta Muse 本地管理, Meta Muse MCP Server, Claude Code MCP, Codex MCP, Cursor MCP, 零依赖开源" />
+  <title>缪缪世家 · MuseFamily (MuseFleet MCP) — 零依赖本地 Meta Muse 多智能体协同工坊与 MCP Server</title>
+  <meta name="description" content="缪缪世家（MuseFamily / MuseFleet MCP）：一行 npx 即开即用的本地 Meta Muse (muse.ai) 多智能体协同工坊与 10 工具原生 stdio MCP Server。支持 0 账号 10 秒体验 5 智能体队长实战、单号多角色评审团、多进程独立会话隔离、AES-256-GCM 本地加密，MIT 开源。" />
+  <meta name="keywords" content="缪缪世家, MuseFamily, MuseFleet MCP, muse-family, Meta Muse MCP Server, muse.ai 多智能体, Claude Code MCP, Codex MCP, Cursor MCP, 本地多智能体编排, 零依赖开源, MIT" />
   <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1" />
   <meta name="msvalidate.01" content="229BE87C1E9197B096F88D007625A2D0" />
   <meta name="google-site-verification" content="sCjwJ5-wQAXbTVUlpd8fvj7wkBzCrc-NLwKE5lahJiI" />
@@ -19,18 +19,18 @@
 
   <!-- Open Graph / Twitter Card -->
   <meta property="og:type" content="website" />
-  <meta property="og:site_name" content="缪缪世家 · MuseFamily" />
+  <meta property="og:site_name" content="缪缪世家 · MuseFamily (MuseFleet MCP)" />
   <meta property="og:locale" content="zh_CN" />
   <meta property="og:locale:alternate" content="en_US" />
   <meta property="og:url" content="https://lida408.github.io/muse-family/zh/" />
-  <meta property="og:title" content="缪缪世家 (MuseFamily) — 本地纯净的 Meta Muse (muse.ai) 多智能体指挥台与 MCP Server" />
-  <meta property="og:description" content="零第三方 npm 依赖、AES-256-GCM 本地加密、队长自主带队、第二轮专注收口队列，以及 10 个原生 stdio MCP 工具。" />
+  <meta property="og:title" content="缪缪世家 · MuseFamily (MuseFleet MCP) — 本地 Meta Muse 多智能体工坊与 MCP Server" />
+  <meta property="og:description" content="一行 npx 启动：免账号 10 秒体验 5 智能体队长实战、单号多角色评审团、10 个原生 stdio MCP 工具直连 Claude Code / Codex / Cursor，零 npm 依赖，MIT 开源。" />
   <meta property="og:image" content="https://lida408.github.io/muse-family/og-card.png" />
-  <meta property="og:image:width" content="1280" />
-  <meta property="og:image:height" content="640" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
   <meta name="twitter:card" content="summary_large_image" />
-  <meta name="twitter:title" content="缪缪世家 (MuseFamily) — 零依赖本地 Meta Muse (muse.ai) 指挥台" />
-  <meta name="twitter:description" content="把多个 Meta Muse 智能体收进一个纯净本地工作台，内置队长模式与原生 MCP Server。" />
+  <meta name="twitter:title" content="缪缪世家 · MuseFamily (MuseFleet MCP) — 零依赖本地多智能体协同工坊" />
+  <meta name="twitter:description" content="一行 npx 启动 · 0 账号 5 智能体实时沙盒 · 单号多角色评审团 · 原生接入 Claude/Codex/Cursor MCP · MIT 开源。" />
   <meta name="twitter:image" content="https://lida408.github.io/muse-family/og-card.png" />
 
   <!-- Structured Data (JSON-LD 中文 SEO + GEO) -->
@@ -40,16 +40,15 @@
     "@graph": [
       {
         "@type": "SoftwareApplication",
-        "name": "缪缪世家 (MuseFamily)",
-        "alternateName": ["MuseFamily", "缪缪世家", "MuseHub"],
+        "name": "缪缪世家 · MuseFamily (MuseFleet MCP)",
+        "alternateName": ["MuseFamily", "MuseFleet MCP", "缪缪世家", "io.github.lida408/muse-family"],
         "url": "https://lida408.github.io/muse-family/zh/",
-        "downloadUrl": "https://github.com/lida408/muse-family/releases/tag/v1.0.0",
         "codeRepository": "https://github.com/lida408/muse-family",
         "applicationCategory": "DeveloperApplication",
         "operatingSystem": "macOS, Linux, Windows",
-        "softwareVersion": "1.0.1",
+        "softwareVersion": "1.1.0",
         "inLanguage": "zh-CN",
-        "license": "https://www.gnu.org/licenses/agpl-3.0.en.html",
+        "license": "https://opensource.org/licenses/MIT",
         "isAccessibleForFree": true,
         "offers": {
           "@type": "Offer",
@@ -58,7 +57,7 @@
         },
         "screenshot": "https://lida408.github.io/muse-family/images/workbench-captain.png",
         "image": "https://lida408.github.io/muse-family/og-card.png",
-        "description": "100% 本地运行、零第三方 npm 依赖、AGPL-3.0 开源的 Meta Muse (muse.ai) 多智能体编排指挥台与原生 stdio MCP Server，支持队长自主带队、第二轮专注队列与进程级隔离。",
+        "description": "100% 本机运行、零第三方 npm 依赖、MIT 协议开源的 Meta Muse (muse.ai) 多智能体协同工坊与 10 工具原生 stdio MCP Server，支持 0 账号 5 智能体实时沙盒、单号多角色评审团与进程级隔离。",
         "author": {
           "@type": "Person",
           "name": "lida408",
@@ -70,34 +69,26 @@
         "mainEntity": [
           {
             "@type": "Question",
-            "name": "如何在不把凭据上传给第三方云端的前提下，本机同时调度多个 Meta Muse (muse.ai)？",
+            "name": "没有账号或只有 1 个 Meta Muse (muse.ai) 账号，可以用缪缪世家吗？",
             "acceptedAnswer": {
               "@type": "Answer",
-              "text": "缪缪世家（MuseFamily）完全运行在你自己的本机 127.0.0.1:4321 上，后端零第三方 npm 依赖、零遥测。所有登录态与敏感字段经由 AES-256-GCM + macOS Keychain（或 0600 本地密钥）加密存储，每个成员独占独立 Python Sidecar 进程与防 DNS 泄漏的 socks5h:// 断路代理。"
+              "text": "完全可以。0 账号打开 http://127.0.0.1:4321 点击「⚡ 免账号一键体验 5 智能体队长实战」，10 秒即可完整观看队长拆单、5 专职智能体并行交付与 0-100 自动打分报告；只有 1 个账号时可一键识别本机浏览器会话，开启「架构 · 实现 · 审校」单号多角色评审团，或通过 MCP 接入 Claude Code / Codex / Cursor。"
             }
           },
           {
             "@type": "Question",
-            "name": "缪缪世家可以把 Meta Muse (muse.ai) 接入 Claude Code、Codex 或 Cursor 吗？",
+            "name": "如何把 Meta Muse (muse.ai) 接入 Claude Code、Codex 或 Cursor？",
             "acceptedAnswer": {
               "@type": "Answer",
-              "text": "支持。项目内置零依赖标准 JSON-RPC 2.0 stdio MCP Server（server/mcp-server.mjs），开放 10 个工具，可直接在 Claude Code、Claude Desktop、Codex、Cursor 或 Antigravity 中查询余量、派发单任务、并行群发/分片、启动队长带队以及处理云电脑审批。"
+              "text": "项目内置零依赖标准 JSON-RPC 2.0 stdio MCP Server（musefleet-mcp / server/mcp-server.mjs），开放 10 个标准工具。在工作台「网络与设置 -> 安全 & MCP 联动」中可一键复制带本机 Token 的配置（支持 npx -y github:lida408/muse-family mcp 免克隆调用）。"
             }
           },
           {
             "@type": "Question",
-            "name": "如果某个成员中途触发安全复核，之前生成的视频和对话记录会丢吗？",
+            "name": "缪缪世家如何保障本机凭据与历史交付物的安全？",
             "acceptedAnswer": {
               "@type": "Answer",
-              "text": "不会。所有已完成的回复、视频成片与汇总报告都会 100% 永久保存在本地 SQLite 与本地目录中。自动熔断保护会隔离异常成员，不影响其余队列推进；你可以一键切换预备役成员顶上，或通过引导复活向导从容恢复。"
-            }
-          },
-          {
-            "@type": "Question",
-            "name": "为什么坚持做到「零第三方 npm 依赖」？",
-            "acceptedAnswer": {
-              "@type": "Answer",
-              "text": "掌管本地 AI 凭据与工作流的工具越纯净越让人放心。后端全部基于 Node.js 22+ 原生模块（node:sqlite、node:http、node:crypto）编写，没有庞杂的 node_modules 供应链隐患，源码干净透明，随时可以逐行审查。"
+              "text": "服务仅监听本机回环地址 127.0.0.1:4321，零第三方 npm 依赖、零遥测，采用宽松 MIT 协议开源。所有会话凭据通过 AES-256-GCM + 系统钥匙串（或 0600 本地密钥）加密存储，每个成员独占 Python Sidecar 进程，所有历史文本、媒体文件与报告 100% 持久化保存在本地 SQLite 中。"
             }
           }
         ]
@@ -110,27 +101,26 @@
   <header class="site-header">
     <div class="wrap nav-row">
       <a class="brand" href="./">
-        <img src="../assets/logo.svg" alt="缪缪世家 Logo" width="34" height="34" />
+        <img src="../assets/logo.svg" alt="缪缪世家 Logo" width="32" height="32" />
         <span>缪缪世家</span>
-        <span class="brand-sub">MuseFamily</span>
+        <span class="brand-sub">MuseFleet MCP</span>
       </a>
       <nav class="nav-links" aria-label="主导航">
         <a href="#features">核心能力</a>
-        <a href="#architecture">纯净隔离</a>
+        <a href="#architecture">安全架构</a>
         <a href="#mcp">MCP 联动</a>
         <a href="#compare">方案对比</a>
-        <a href="#quickstart">3 分钟上手</a>
+        <a href="#quickstart">一行上手</a>
         <a href="#faq">常见问答</a>
       </nav>
       <div class="nav-actions">
-        <a class="btn btn-sm" href="../llms.txt" title="供 AI 搜索引擎读取的结构化说明">llms.txt</a>
+        <a class="btn btn-sm nav-llms" href="../llms.txt" title="供 AI 搜索引擎读取的结构化说明">llms.txt</a>
         <a class="btn btn-sm" href="../" hreflang="en">English</a>
         <button class="btn btn-sm icon-btn" id="theme-toggle" type="button" aria-label="切换浅色或深色主题" title="切换深浅模式">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
         </button>
         <a class="btn btn-primary btn-sm" href="https://github.com/lida408/muse-family" target="_blank" rel="noopener">
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 .5C5.65.5.5 5.65.5 12c0 5.09 3.29 9.4 7.86 10.92.58.11.79-.25.79-.55 0-.27-.01-1.17-.02-2.12-3.2.7-3.88-1.36-3.88-1.36-.52-1.33-1.28-1.69-1.28-1.69-1.05-.72.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.76 2.7 1.25 3.36.96.1-.75.4-1.25.73-1.54-2.55-.29-5.24-1.28-5.24-5.68 0-1.25.45-2.28 1.19-3.08-.12-.29-.52-1.46.11-3.04 0 0 .97-.31 3.17 1.18a11.1 11.1 0 0 1 5.77 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.58.23 2.75.11 3.04.74.8 1.19 1.83 1.19 3.08 0 4.41-2.69 5.39-5.26 5.67.41.36.78 1.06.78 2.13 0 1.54-.01 2.78-.01 3.16 0 .31.21.67.8.55A11.51 11.51 0 0 0 23.5 12C23.5 5.65 18.35.5 12 .5Z"/></svg>
-          前往 GitHub
+          ★ <span class="hide-xs">去 GitHub </span>点亮 Star
         </a>
       </div>
     </div>
@@ -142,39 +132,45 @@
         <div class="hero-inner">
           <div class="eyebrow">
             <span class="eyebrow-dot"></span>
-            开源 · AGPL-3.0 · 专为 Meta Muse (muse.ai) 打造
+            MIT 开源 · v1.1.0 · 0 第三方 npm 依赖 · Meta Muse (muse.ai) 多智能体工坊 &amp; MCP
           </div>
-          <h1>把 <span class="accent">20+ Meta Muse</span> 收进一个纯净本地指挥台</h1>
+          <h1>从 <span class="accent">1 到 20+ 个 Meta Muse</span>，收进一个纯净本地协同工坊</h1>
           <p class="hero-lead">
-            <strong>缪缪世家（MuseFamily）</strong> 是 100% 运行在自己电脑上的 Meta Muse（<code>muse.ai</code>）多智能体编排器与原生 <strong>MCP Server</strong>。零第三方 npm 依赖、数据本地加密不上传云端，让队长替你拆任务、盯进度、打分收口。
+            <strong>缪缪世家（MuseFamily / MuseFleet MCP）</strong> 是 100% 运行在本机的 <code>muse.ai</code> 多智能体编排工坊与 10 工具原生 <strong>MCP Server</strong>。免账号 10 秒实测 5 智能体队长实战，单账号一键开启多角色评审团，或在 Claude Code、Codex、Cursor 中直接并行调度。
           </p>
+
+          <div class="npx-bar" role="region" aria-label="一行命令快速启动">
+            <div class="npx-cmd-wrap">
+              <span class="npx-prompt">$</span>
+              <code class="npx-cmd" id="hero-npx-zh">npx -y github:lida408/muse-family</code>
+            </div>
+            <button class="npx-copy" type="button" data-copy-target="hero-npx-zh">复制</button>
+          </div>
+
           <div class="hero-ctas">
             <a class="btn btn-primary btn-lg" href="https://github.com/lida408/muse-family" target="_blank" rel="noopener">
-              查看 GitHub 源码
-            </a>
-            <a class="btn btn-lg" href="https://github.com/lida408/muse-family/releases/tag/v1.0.0" target="_blank" rel="noopener">
-              观看 8 支官方演示片 (v1.0.0)
+              ★ 去 GitHub 点亮 Star
             </a>
             <a class="btn btn-lg" href="#mcp">
-              接入 Claude / Codex / Cursor
+              接入 Claude / Codex / Cursor MCP
             </a>
           </div>
-          <div class="metrics-strip" role="list" aria-label="核心架构指标">
-            <div class="metric-box" role="listitem">
-              <div class="metric-val">0 npm</div>
-              <div class="metric-lbl">第三方 JS 依赖包</div>
+
+          <div class="tier-strip" role="list" aria-label="覆盖 0 号、1 号与团队编队三档体验">
+            <div class="tier-box" role="listitem">
+              <span class="tier-tag">0 账号即开即看</span>
+              <div class="tier-title">⚡ 10 秒 5 智能体实时沙盒</div>
+              <p class="tier-desc">打开 <code>127.0.0.1:4321</code> 一键触发队长拆解、5 角色并行流式交付、0–100 评分与总报告。</p>
             </div>
-            <div class="metric-box" role="listitem">
-              <div class="metric-val">AES-256-GCM</div>
-              <div class="metric-lbl">本机 Keychain 加密</div>
+            <div class="tier-box" role="listitem">
+              <span class="tier-tag">1 个日常账号</span>
+              <div class="tier-title">🔍 单号多角色评审团 + MCP</div>
+              <p class="tier-desc">一键识别本机浏览器已登录的 <code>muse.ai</code> 会话，开启「架构 · 实现 · 审校」三视角协同或直连 IDE。</p>
             </div>
-            <div class="metric-box" role="listitem">
-              <div class="metric-val">10 工具</div>
-              <div class="metric-lbl">原生 Stdio MCP</div>
-            </div>
-            <div class="metric-box" role="listitem">
-              <div class="metric-val">127.0.0.1</div>
-              <div class="metric-lbl">纯本地零遥测</div>
+            <div class="tier-box" role="listitem">
+              <span class="tier-tag">2–20+ 团队编队</span>
+              <div class="tier-title">🛡️ 进程级独立隔离工坊</div>
+              <p class="tier-desc">每成员独立 Python 子进程、AES-256-GCM 钥匙串保险库、第二轮专注收口队列与 <code>socks5h://</code> 断路保护。</p>
             </div>
           </div>
         </div>
@@ -184,9 +180,12 @@
             <span class="w-dot w-r"></span>
             <span class="w-dot w-y"></span>
             <span class="w-dot w-g"></span>
-            <span class="w-pill">http://127.0.0.1:4321 · 缪缪世家工作台</span>
+            <span class="w-pill">http://127.0.0.1:4321 · 缪缪世家多智能体工坊（队长模式实机流水线）</span>
           </div>
-          <img src="../images/workbench-captain.png" alt="缪缪世家本地工作台队长自主带队界面预览" fetchpriority="high" />
+          <video class="hero-video" autoplay muted loop playsinline preload="metadata" poster="../images/workbench-captain.png" aria-label="缪缪世家 5 智能体队长模式实机工作流视频">
+            <source src="../assets/hero-demo-zh.mp4" type="video/mp4" />
+            <img src="../images/workbench-captain.png" alt="缪缪世家本地工作台队长自主统筹界面预览" />
+          </video>
         </figure>
       </div>
     </section>
@@ -194,77 +193,81 @@
     <section class="section section-alt" id="features">
       <div class="wrap">
         <div class="sec-head">
-          <div class="sec-kicker">核心工作流实景</div>
-          <h2>从 1 个助手到一支小队，告别来回切标签页</h2>
-          <p class="sec-desc">群发本身并不难，真正让人崩溃的是第二轮几十个弹窗同时反问、要审批、环境串味和成果散落。</p>
+          <div class="sec-kicker">交互工作流实景（支持点击放大）</div>
+          <h2>无论是单人多视角审校，还是多智能体并行交付</h2>
+          <p class="sec-desc">工作台原生支持中英双语一键切换（`中文 / EN`）。点击下方任意实机截图可展开高清大图查看完整交付细节。</p>
         </div>
 
         <div class="tabs-bar" role="tablist" aria-label="缪缪世家核心模块">
-          <button class="tab-btn" role="tab" aria-selected="true" data-tab="captain" type="button">1. 队长自主带队</button>
-          <button class="tab-btn" role="tab" aria-selected="false" data-tab="focus" type="button">2. 第二轮专注队列</button>
-          <button class="tab-btn" role="tab" aria-selected="false" data-tab="shield" type="button">3. 熔断护盾与预备役</button>
-          <button class="tab-btn" role="tab" aria-selected="false" data-tab="purity" type="button">4. IP 纯度体检雷达</button>
+          <button class="tab-btn" role="tab" aria-selected="true" data-tab="captain" type="button">1. 队长统筹与量化评分</button>
+          <button class="tab-btn" role="tab" aria-selected="false" data-tab="focus" type="button">2. 第二轮专注收口队列</button>
+          <button class="tab-btn" role="tab" aria-selected="false" data-tab="shield" type="button">3. 编队健康与备用热切</button>
+          <button class="tab-btn" role="tab" aria-selected="false" data-tab="purity" type="button">4. 独立网络会话隔离</button>
         </div>
 
         <div class="showcase-panel active" data-panel="captain" role="tabpanel">
           <div>
-            <h3>队长自主带队（四阶段闭环）</h3>
-            <p>只需对队长说一句团队总目标，系统自动跑完四阶段流水线：</p>
+            <h3>队长自主统筹（四阶段闭环）</h3>
+            <p>只需输入一句研发或调研目标，无论是 1 个账号的多角色评审团还是多智能体编队，均可自动跑完四阶段流水线：</p>
             <ul class="showcase-list">
-              <li><strong>自主规划：</strong>拆分任务与命名分工，自动避开重名冲突。</li>
-              <li><strong>并发执行：</strong>全员在各自独立隔离进程里同时开工。</li>
-              <li><strong>后台巡检：</strong>队长自动回应常见反问并催办纠偏。</li>
-              <li><strong>评分汇报：</strong>0–100 分客观打分标星，一键导出 Markdown / JSON 总报告。</li>
+              <li><strong>自主规划：</strong>自动拆解专职角色与子任务，杜绝职责重叠。</li>
+              <li><strong>并发执行：</strong>流式产出架构方案、代码片段、审校清单与测试报告。</li>
+              <li><strong>后台巡检：</strong>队长自动回应常规追问并完成多轮纠偏。</li>
+              <li><strong>评分汇报：</strong>0–100 分量化评分标星，一键导出 Markdown / JSON 总报告。</li>
             </ul>
           </div>
-          <div class="showcase-shot">
+          <div class="showcase-shot" data-zoom-src="../images/captain-report.png">
             <img src="../images/captain-report.png" alt="队长模式四阶段流水线、评分榜与高管总汇报" loading="lazy" />
+            <span class="zoom-hint">🔍 点击放大查看</span>
           </div>
         </div>
 
         <div class="showcase-panel" data-panel="focus" role="tabpanel">
           <div>
             <h3>第二轮专注收口队列（Inbox-Zero）</h3>
-            <p>把所有等待拍板、待审批云电脑操作或需要补资料的成员收进同一个弹窗，按顺序一口气清完。</p>
+            <p>将并行智能体返回的选项确认、补充提问与云端沙箱审批集中进单一键盘驱动弹窗，一口气高效清零。</p>
             <ul class="showcase-list">
-              <li><strong>原生选项直点：</strong>直接点选 Muse 返回的选项胶囊，免手动敲字。</li>
-              <li><strong>原地云电脑审批：</strong>不用跳回十几个标签页，直接在当前弹窗放行或拒绝。</li>
-              <li><strong>本机加密预填本：</strong>常用固定信息本地加密保管，需要时一键填入。</li>
-              <li><strong>键盘极速切换：</strong><code>⌘/Ctrl + Enter</code> 发送后自动切下一位。</li>
+              <li><strong>原生选项直点：</strong>直接点选 Muse 返回的建议选项胶囊，免重复打字。</li>
+              <li><strong>原位云沙箱审批：</strong>无需切换多个窗口，原位执行单次放行、始终放行或拒绝。</li>
+              <li><strong>本机加密预填本：</strong>常用配置本地 AES-256-GCM 加密保管，按需一键填入。</li>
+              <li><strong>快捷键流转：</strong>按 <code>⌘/Ctrl + Enter</code> 发送并自动跳至下一位待办成员。</li>
             </ul>
           </div>
-          <div class="showcase-shot">
+          <div class="showcase-shot" data-zoom-src="../images/focus-queue.png">
             <img src="../images/focus-queue.png" alt="第二轮专注收口队列弹窗演示" loading="lazy" />
+            <span class="zoom-hint">🔍 点击放大查看</span>
           </div>
         </div>
 
         <div class="showcase-panel" data-panel="shield" role="tabpanel">
           <div>
-            <h3>健康监控、预备役热切换与引导复活</h3>
-            <p>实时展示每位成员的周额度、附赠 Token 与线路状态；遇到异常自动隔离，绝不拖慢整批任务。</p>
+            <h3>编队健康看板、熔断隔离与备用池热切换</h3>
+            <p>实时掌握每位智能体的周额度进度与会话健康状态；单个会话暂停复核时自动隔离保护，绝不拖慢整批任务。</p>
             <ul class="showcase-list">
-              <li><strong>成果 100% 留存：</strong>历史回复、下载的视频与批次报告全数落盘本地 SQLite。</li>
-              <li><strong>预备役一键顶上：</strong>随时保持干净的预备成员池，主力暂停时秒级无缝替补。</li>
-              <li><strong>人性化引导复活：</strong>自动复制邮箱、展示加密收件链接，并拉起时区自动对齐的独立 Chrome。</li>
+              <li><strong>成果 100% 本地留存：</strong>历史回复、下载的媒体文件与批次总报告全数持久化保存在本地 SQLite。</li>
+              <li><strong>备用池一键顶替：</strong>支持配置热备成员池，主力会话维护时一键无缝切换。</li>
+              <li><strong>会话恢复向导：</strong>按步骤引导打开时区自动对齐的独立浏览器完成会话恢复。</li>
             </ul>
           </div>
-          <div class="showcase-shot">
-            <img src="../images/members-shield.png" alt="家族成员看板、熔断护盾与预备役管理" loading="lazy" />
+          <div class="showcase-shot" data-zoom-src="../images/members-shield.png">
+            <img src="../images/members-shield.png" alt="智能体编队看板、周额度与备用池管理" loading="lazy" />
+            <span class="zoom-hint">🔍 点击放大查看</span>
           </div>
         </div>
 
         <div class="showcase-panel" data-panel="purity" role="tabpanel">
           <div>
-            <h3>出口纯度体检雷达与无侵入端口分流</h3>
-            <p>提前识别出口属于住宅/ISP、移动网络还是机房 IP，并强制执行防 DNS 泄漏的断路策略。</p>
+            <h3>独立网络会话隔离与时区对齐诊断</h3>
+            <p>为多智能体团队提供清晰的链路连通性诊断、时区匹配与远程 DNS 解析断路保护。</p>
             <ul class="showcase-list">
-              <li><strong>断路保护 <code>socks5h://</code>：</strong>代理不可达时直接拦截，绝不静默回退暴露本机真实出口。</li>
-              <li><strong>CDP 时区自动对齐：</strong>打开独立 Chrome 时自动同步出口所在地区的 IANA 时区。</li>
-              <li><strong>严格隔离副分流：</strong>可选只读解析本机节点并起独立本地端口，绝不改动系统代理、DNS 或防火墙。</li>
+              <li><strong>Fail-Closed <code>socks5h://</code>：</strong>强制远程 DNS 解析；指定路由不可达时立即安全阻断，绝不静默回退混淆出口。</li>
+              <li><strong>CDP 时区自动同步：</strong>启动独立浏览器资料库时自动匹配目标路由所在的 IANA 时区。</li>
+              <li><strong>同出口冲突预警：</strong>多成员并行调度前自动提示共享出口配置，保障测试环境纯净独立。</li>
             </ul>
           </div>
-          <div class="showcase-shot">
-            <img src="../images/proxy-purity.png" alt="IP 纯度体检雷达与独立隔离网络池" loading="lazy" />
+          <div class="showcase-shot" data-zoom-src="../images/proxy-purity.png">
+            <img src="../images/proxy-purity.png" alt="独立网络会话隔离与链路时区诊断" loading="lazy" />
+            <span class="zoom-hint">🔍 点击放大查看</span>
           </div>
         </div>
       </div>
@@ -274,8 +277,8 @@
       <div class="wrap">
         <div class="sec-head">
           <div class="sec-kicker">纯净与安全底线</div>
-          <h2>所有凭据与产出，始终留在你自己的电脑里</h2>
-          <p class="sec-desc">拒绝云端黑盒托管，拒绝臃肿第三方包，把控制权彻底交还使用者。</p>
+          <h2>所有凭据与交付产物，始终留在你自己的 127.0.0.1</h2>
+          <p class="sec-desc">MIT 宽松开源协议，跨平台支持 macOS / Linux / Windows，拒绝云端黑盒托管与臃肿第三方依赖。</p>
         </div>
 
         <div class="grid-4">
@@ -284,28 +287,28 @@
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
             </div>
             <h3>零第三方 npm 依赖</h3>
-            <p>后端仅用 Node.js 22+ 原生模块（<code>node:sqlite</code>、<code>node:http</code>、<code>node:crypto</code>），零 <code>node_modules</code> 供应链风险、零遥测上报。</p>
+            <p>服务端纯用 Node.js 22+ 原生内置模块（<code>node:sqlite</code>、<code>node:http</code>、<code>node:crypto</code>），零 <code>node_modules</code> 供应链隐患、零遥测。</p>
           </article>
           <article class="card">
             <div class="card-icon" aria-hidden="true">
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
             </div>
             <h3>AES-256-GCM 本地加密</h3>
-            <p>登录凭据与预填本全部加密落盘，主密钥交由 macOS Keychain 或 <code>0600</code> 权限文件保管，明文不入库、不进命令行参数。</p>
+            <p>会话凭据与加密预填本全部加密落盘，主密钥由系统钥匙串（Linux/Windows 为 <code>0600</code> 本地密钥）保管，明文不入库、不进命令行。</p>
           </article>
           <article class="card">
             <div class="card-icon" aria-hidden="true">
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="8" rx="2"/><rect x="2" y="13" width="20" height="8" rx="2"/><path d="M6 7h.01M6 17h.01"/></svg>
             </div>
-            <h3>独立房间进程隔离</h3>
-            <p>每个成员独占 Python Sidecar 子进程与独立 Chrome 资料库，彼此彻底隔离，互不串味、互不覆盖进度。</p>
+            <h3>操作系统进程级隔离</h3>
+            <p>每个智能体独占持久化 Python Sidecar 子进程与独立浏览器用户目录，彻底杜绝跨会话上下文污染。</p>
           </article>
           <article class="card">
             <div class="card-icon" aria-hidden="true">
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M4.93 4.93l14.14 14.14"/></svg>
             </div>
-            <h3>Fail-Closed 断路防漏</h3>
-            <p>强制走远程 DNS 解析的 <code>socks5h://</code> 通道；链路波动时立即阻断，绝不偷偷回退本机直连。</p>
+            <h3>Fail-Closed 断路保护</h3>
+            <p>统一规范化为远程 DNS 解析的 <code>socks5h://</code> 通道；链路异常时立即安全中止，绝不静默回退本机直连。</p>
           </article>
         </div>
       </div>
@@ -314,22 +317,22 @@
     <section class="section section-alt" id="mcp">
       <div class="wrap">
         <div class="sec-head">
-          <div class="sec-kicker">原生 Stdio MCP Server</div>
-          <h2>在 Claude Code、Codex、Cursor 里直接调兵遣将</h2>
-          <p class="sec-desc">内置零依赖标准 <code>stdio</code> MCP 服务（<code>server/mcp-server.mjs</code>），严格校验仅连本机回环地址，直接暴露 10 个核心工具。</p>
+          <div class="sec-kicker">原生 Stdio MCP Server (`MuseFleet MCP`)</div>
+          <h2>在 Claude Code、Codex、Cursor 里直接并行调度</h2>
+          <p class="sec-desc">在工作台 <strong>「网络与设置 -&gt; 安全 &amp; MCP 联动」</strong> 中可一键复制带本机 Token 的配置，支持免克隆 <code>npx</code> 直接拉起标准 <code>stdio</code> MCP 服务。</p>
         </div>
 
         <div class="grid-2" style="align-items:start;">
           <div class="code-card">
             <div class="code-head">
-              <span>MCP 客户端配置片段</span>
+              <span>mcp-config.json（Claude Code / Codex / Cursor / Antigravity）</span>
               <button class="copy-btn" type="button" data-copy-target="mcp-json-zh">复制</button>
             </div>
             <pre id="mcp-json-zh">{
   "mcpServers": {
-    "musehub": {
-      "command": "node",
-      "args": ["/你的绝对路径/muse-family/server/mcp-server.mjs"],
+    "musefleet": {
+      "command": "npx",
+      "args": ["-y", "github:lida408/muse-family", "mcp"],
       "env": {
         "MUSEHUB_URL": "http://127.0.0.1:4321",
         "MUSEHUB_TOKEN": "YOUR_LOCAL_API_TOKEN"
@@ -348,16 +351,16 @@
                 </tr>
               </thead>
               <tbody>
-                <tr><td class="tool-name">muse_list_accounts</td><td>查看全员在线状态、绑定线路、出口地区与同出口冲突提醒。</td></tr>
-                <tr><td class="tool-name">muse_check_account</td><td>实时检测指定成员的代理出口与 Meta Muse 会话健康度。</td></tr>
-                <tr><td class="tool-name">muse_refresh_quotas</td><td>并行刷新全部成员的官方周额度与重置倒计时。</td></tr>
-                <tr><td class="tool-name">muse_dispatch_task</td><td>向指定成员或自动选出的最空闲成员派单，支持等待媒体下载。</td></tr>
+                <tr><td class="tool-name">muse_list_accounts</td><td>查看活跃与备用智能体在线状态、绑定路由与出口地区。</td></tr>
+                <tr><td class="tool-name">muse_check_account</td><td>实时检测指定智能体的链路诊断与 <code>muse.ai</code> 会话健康度。</td></tr>
+                <tr><td class="tool-name">muse_refresh_quotas</td><td>并行刷新全部智能体的官方周额度百分比与重置时间。</td></tr>
+                <tr><td class="tool-name">muse_dispatch_task</td><td>向指定或最空闲智能体派发单任务，支持自动下载媒体产物。</td></tr>
                 <tr><td class="tool-name">muse_dispatch_batch</td><td>并发执行 <code>broadcast</code>、<code>shard</code>（<code>{{item}}</code>）、<code>least_busy</code> 或 <code>captain</code> 队长模式。</td></tr>
-                <tr><td class="tool-name">muse_get_batch</td><td>获取队长方案、全员回复、评分排名与本地媒体文件路径。</td></tr>
-                <tr><td class="tool-name">muse_list_batches</td><td>列出历史批次与完成概览。</td></tr>
-                <tr><td class="tool-name">muse_export_batch</td><td>一键导出结构化 Markdown 批次总报告。</td></tr>
-                <tr><td class="tool-name">muse_list_approvals</td><td>汇总所有在线成员的云电脑待审批请求。</td></tr>
-                <tr><td class="tool-name">muse_decide_approval</td><td>显式提交 <code>allow_once</code>、<code>allow_always</code> 或 <code>deny</code> 审批决定。</td></tr>
+                <tr><td class="tool-name">muse_get_batch</td><td>获取队长方案、全员交付全文、<code>0–100</code> 评分排名与本地媒体路径。</td></tr>
+                <tr><td class="tool-name">muse_list_batches</td><td>列出近期批次运行状态与完成概览。</td></tr>
+                <tr><td class="tool-name">muse_export_batch</td><td>一键导出结构化 Markdown 批次高管总报告。</td></tr>
+                <tr><td class="tool-name">muse_list_approvals</td><td>汇总在线智能体的云端沙箱待审批请求。</td></tr>
+                <tr><td class="tool-name">muse_decide_approval</td><td>显式提交 <code>allow_once</code>、<code>allow_always</code> 或 <code>deny</code> 审批决策。</td></tr>
               </tbody>
             </table>
           </div>
@@ -369,7 +372,7 @@
       <div class="wrap">
         <div class="sec-head">
           <div class="sec-kicker">客观方案对比</div>
-          <h2>和其他使用方式有什么区别？</h2>
+          <h2>为什么选择缪缪世家（`MuseFamily / MuseFleet MCP`）？</h2>
         </div>
 
         <div class="table-wrap">
@@ -377,51 +380,51 @@
             <thead>
               <tr>
                 <th>对比维度</th>
-                <th class="col-hi">缪缪世家（本地开源）</th>
-                <th>云端托管工具</th>
-                <th>手动多开浏览器</th>
+                <th class="col-hi">缪缪世家 (`MuseFleet MCP`)</th>
+                <th>第三方云端托管工具</th>
+                <th>手动切换浏览器标签</th>
               </tr>
             </thead>
             <tbody>
               <tr>
-                <td><strong>登录凭据归属</strong></td>
-                <td class="col-hi"><span class="badge-yes">100% 留在本机 AES-256-GCM 加密</span></td>
-                <td><span class="badge-no">上传第三方服务器</span></td>
-                <td>本机浏览器</td>
+                <td><strong>0 账号 10 秒实机沙盒</strong></td>
+                <td class="col-hi"><span class="badge-yes">一键运行 5 智能体实时演示</span></td>
+                <td><span class="badge-no">无</span></td>
+                <td><span class="badge-no">无</span></td>
               </tr>
               <tr>
-                <td><strong>进程与网络隔离</strong></td>
+                <td><strong>单账号多角色队长评审团</strong></td>
+                <td class="col-hi"><span class="badge-yes">架构师 · 实现者 · 审校官</span></td>
+                <td><span class="badge-no">无</span></td>
+                <td>单线程串行对话</td>
+              </tr>
+              <tr>
+                <td><strong>会话凭据归属</strong></td>
+                <td class="col-hi"><span class="badge-yes">100% 本机 AES-256-GCM 加密</span></td>
+                <td><span class="badge-no">需上传第三方服务器</span></td>
+                <td>本机浏览器存储</td>
+              </tr>
+              <tr>
+                <td><strong>进程与路由边界隔离</strong></td>
                 <td class="col-hi"><span class="badge-yes">独立 Sidecar + Fail-Closed socks5h://</span></td>
-                <td>共享云端机房出口</td>
-                <td>手动配置易串味</td>
+                <td>共享远程出口池</td>
+                <td>手动维护易混淆</td>
               </tr>
               <tr>
-                <td><strong>队长统筹与自动打分</strong></td>
-                <td class="col-hi"><span class="badge-yes">原生四阶段闭环</span></td>
+                <td><strong>第二轮专注收口与云沙箱审批</strong></td>
+                <td class="col-hi"><span class="badge-yes">单一弹窗快捷键批处理</span></td>
                 <td><span class="badge-no">无</span></td>
-                <td><span class="badge-no">无</span></td>
+                <td>来回切窗口耗时易漏</td>
               </tr>
               <tr>
-                <td><strong>第二轮专注收口与审批</strong></td>
-                <td class="col-hi"><span class="badge-yes">单一弹窗秒清待办</span></td>
-                <td><span class="badge-no">无</span></td>
-                <td>切标签页到崩溃</td>
-              </tr>
-              <tr>
-                <td><strong>历史成果与预备役保护</strong></td>
-                <td class="col-hi"><span class="badge-yes">成果 100% 留存 · 一键热切换</span></td>
-                <td>停用易丢上下文</td>
-                <td>散落难回收</td>
-              </tr>
-              <tr>
-                <td><strong>原生 MCP 接入</strong></td>
-                <td class="col-hi"><span class="badge-yes">10 个工具（Claude / Codex / Cursor）</span></td>
-                <td>封闭界面</td>
+                <td><strong>原生 Stdio MCP 接入</strong></td>
+                <td class="col-hi"><span class="badge-yes">10 个标准工具（Claude / Codex / Cursor）</span></td>
+                <td>封闭专有网页</td>
                 <td><span class="badge-no">无</span></td>
               </tr>
               <tr>
-                <td><strong>代码透明度与依赖</strong></td>
-                <td class="col-hi"><span class="badge-yes">0 第三方 npm 包 · AGPL-3.0 开源</span></td>
+                <td><strong>第三方依赖与开源协议</strong></td>
+                <td class="col-hi"><span class="badge-yes">0 npm 依赖 · MIT 宽松开源</span></td>
                 <td>闭源黑盒</td>
                 <td>—</td>
               </tr>
@@ -434,9 +437,9 @@
     <section class="section section-alt" id="quickstart">
       <div class="wrap">
         <div class="sec-head">
-          <div class="sec-kicker">3 分钟启动</div>
-          <h2>克隆、验证、打开——无需 <code>npm install</code></h2>
-          <p class="sec-desc">需要 Node.js <code>&gt;= 22.17.0</code> 与 Python <code>3.11+</code>（推荐使用 <code>uv</code>），GitHub Actions 持续验证 Node 22.x / 24.x 绿灯通过。</p>
+          <div class="sec-kicker">快速启动（macOS / Linux / Windows）</div>
+          <h2>一行 <code>npx</code> 即开即用，或克隆源码逐行审计</h2>
+          <p class="sec-desc">仅需 Node.js <code>&gt;= 22.17.0</code> 与 Python <code>3.11+</code>（检测到 <code>uv</code> 自动加速构建，未安装时自动回退标准 <code>python3 -m venv</code>）。</p>
         </div>
 
         <div class="code-card">
@@ -444,16 +447,14 @@
             <span>终端命令（macOS / Linux / Windows）</span>
             <button class="copy-btn" type="button" data-copy-target="qs-bash-zh">复制</button>
           </div>
-          <pre id="qs-bash-zh">git clone https://github.com/lida408/muse-family.git
+          <pre id="qs-bash-zh"># 方式 A：一行命令免克隆启动（自动初始化隔离 .venv 并打开 http://127.0.0.1:4321）
+npx -y github:lida408/muse-family
+
+# 方式 B：克隆源码并运行零依赖原生测试套件
+git clone https://github.com/lida408/muse-family.git
 cd muse-family
-
-# 1. 创建隔离 Python 虚拟环境（不污染全局）
 npm run setup:python
-
-# 2. 运行零依赖原生测试套件
 npm test
-
-# 3. 启动本地指挥台（浏览器访问 http://127.0.0.1:4321）
 npm start</pre>
         </div>
       </div>
@@ -463,25 +464,25 @@ npm start</pre>
       <div class="wrap">
         <div class="sec-head">
           <div class="sec-kicker">常见问答</div>
-          <h2>你可能最关心的几个问题</h2>
+          <h2>开发者最关心的几个核心问题</h2>
         </div>
 
         <div class="faq-list">
           <details class="faq-item" open>
-            <summary>如何在不上传凭据给第三方网站的前提下，本机运行多个 Meta Muse (muse.ai)？</summary>
-            <p>缪缪世家只在你自己的电脑 <code>127.0.0.1:4321</code> 上运行，零第三方 npm 依赖、零遥测。所有敏感字段使用 AES-256-GCM + macOS Keychain（或 <code>0600</code> 密钥）加密存本地，每个成员跑在独立的 Python Sidecar 进程与防 DNS 泄漏的 <code>socks5h://</code> 断路通道中。</p>
+            <summary>我现在还没有注册账号，或者只有 1 个日常自用的 Meta Muse 账号，能用吗？</summary>
+            <p>完全可以。<strong>0 账号</strong>时直接打开 <code>http://127.0.0.1:4321</code> 点击 <strong>⚡ 免账号一键体验 5 智能体队长实战</strong>，10 秒即可看到 5 个专职智能体流式产出完整架构与代码并自动评分；<strong>1 个账号</strong>时点击 <strong>🔍 自动识别本机浏览器会话</strong> 一键导入，即可运行「架构师 · 实现者 · 审校官」单号多角色评审团，或接入 IDE MCP。</p>
           </details>
           <details class="faq-item" open>
-            <summary>能把 Meta Muse 接到 Claude Code、Codex、Cursor 或 Antigravity 里用吗？</summary>
-            <p>可以。项目内置零依赖标准 <code>stdio</code> MCP Server（<code>server/mcp-server.mjs</code>），开放余量查询、智能派单、并行群发/分片、队长带队、报告导出与云电脑审批等 10 个工具，在设置页里一键复制配置即可接通。</p>
+            <summary>怎么把 Meta Muse 接入 Claude Code、Codex、Cursor 或 Antigravity？</summary>
+            <p>打开工作台 <strong>「网络与设置 -&gt; 安全 &amp; MCP 联动」</strong>，一键复制预填好本机 Token 的 JSON 配置（支持 <code>npx -y github:lida408/muse-family mcp</code> 免克隆启动或 <code>node server/mcp-server.mjs</code> 本地调用），即可在任意 MCP 客户端中使用全部 10 个编排工具。</p>
           </details>
           <details class="faq-item">
-            <summary>成员中途触发复核或离线，之前做完的视频和对话会丢失吗？</summary>
-            <p>完全不会。所有历史回复、本地下载的成片与汇总报告都会 100% 保存在本地 SQLite 里；自动熔断会先隔离异常成员，你可以一键让预备役成员顶替，再通过引导复活向导慢慢处理。</p>
+            <summary>如果某个会话中途需要复核或离线，之前生成的成果和媒体文件会丢吗？</summary>
+            <p>完全不会。所有已完成的文本交付、本地下载的媒体产物与汇总报告均 100% 持久化保存在本地 SQLite 中；自动熔断机制会隔离暂停会话不阻塞其余任务，你也可以一键启用备用池成员无缝衔接。</p>
           </details>
           <details class="faq-item">
-            <summary>缪缪世家与 Meta 官方有关联吗？</summary>
-            <p>没有。缪缪世家是独立维护的 AGPL-3.0 开源本地编排工具，与 Meta Platforms, Inc. 无任何官方隶属关系。使用时请自觉遵守目标平台条款与当地法律法规。</p>
+            <summary>缪缪世家采用什么开源协议？与 Meta 官方有关联吗？</summary>
+            <p>本项目自 <code>v1.1.0</code> 起采用宽松的 <strong>MIT License</strong> 开源，零第三方 npm 依赖，商业团队与个人开发者均可放心使用与二次开发。本项目为社区独立开源工程，与 Meta Platforms, Inc. 无任何官方隶属关系。</p>
           </details>
         </div>
       </div>
@@ -491,11 +492,10 @@ npm start</pre>
   <footer class="site-footer">
     <div class="wrap footer-row">
       <div>
-        <strong>缪缪世家 · MuseFamily</strong> · AGPL-3.0 开源 · 专为 Meta Muse (<code>muse.ai</code>) 打造
+        <strong>缪缪世家 · MuseFamily (MuseFleet MCP)</strong> · v1.1.0 · MIT 开源 · 专为 Meta Muse (<code>muse.ai</code>) 打造
       </div>
       <div class="footer-links">
-        <a href="https://github.com/lida408/muse-family" target="_blank" rel="noopener">GitHub 仓库</a>
-        <a href="https://github.com/lida408/muse-family/releases/tag/v1.0.0" target="_blank" rel="noopener">v1.0.0 宣传片</a>
+        <a href="https://github.com/lida408/muse-family" target="_blank" rel="noopener">★ 去 GitHub 点亮 Star</a>
         <a href="https://github.com/lida408/muse-family/discussions" target="_blank" rel="noopener">Discussions</a>
         <a href="../llms.txt">llms.txt</a>
         <a href="../llms-full.txt">llms-full.txt</a>
@@ -503,6 +503,11 @@ npm start</pre>
       </div>
     </div>
   </footer>
+
+  <div class="lightbox" id="lightbox" role="dialog" aria-modal="true" aria-label="高清截图预览">
+    <button class="lightbox-close" id="lightbox-close" type="button">关闭 (Esc)</button>
+    <img id="lightbox-img" src="" alt="" />
+  </div>
 
   <script>
     (function () {
@@ -520,7 +525,7 @@ npm start</pre>
         btn.addEventListener('click', function () {
           var el = document.getElementById(btn.getAttribute('data-copy-target'));
           if (!el || !navigator.clipboard) return;
-          navigator.clipboard.writeText(el.textContent).then(function () {
+          navigator.clipboard.writeText(el.textContent.trim()).then(function () {
             var old = btn.textContent;
             btn.textContent = '已复制';
             setTimeout(function () { btn.textContent = old; }, 1600);
@@ -538,6 +543,26 @@ npm start</pre>
           root.setAttribute('data-theme', next);
         });
       }
+
+      var lb = document.getElementById('lightbox');
+      var lbImg = document.getElementById('lightbox-img');
+      var lbClose = document.getElementById('lightbox-close');
+      function closeLb() {
+        if (!lb) return;
+        lb.classList.remove('open');
+        lbImg.removeAttribute('src');
+      }
+      document.querySelectorAll('[data-zoom-src]').forEach(function (box) {
+        box.addEventListener('click', function () {
+          var img = box.querySelector('img');
+          lbImg.src = box.getAttribute('data-zoom-src');
+          lbImg.alt = img ? img.alt : '高清截图预览';
+          lb.classList.add('open');
+        });
+      });
+      if (lb) lb.addEventListener('click', function (e) { if (e.target !== lbImg) closeLb(); });
+      if (lbClose) lbClose.addEventListener('click', closeLb);
+      document.addEventListener('keydown', function (e) { if (e.key === 'Escape') closeLb(); });
     })();
   </script>
 </body>

@@ -1,171 +1,143 @@
 <div align="center">
 
-<img src="docs/assets/logo.svg" alt="MuseFamily Logo" width="92" height="92" />
+<img src="docs/assets/logo.svg" alt="MuseFamily (MuseFleet MCP) Logo" width="92" height="92" />
 
-<h1>MuseFamily (缪缪世家)</h1>
+<h1>MuseFamily (MuseFleet MCP)</h1>
 
-<p><strong>Command an isolated fleet of 20+ Meta Muse (<code>muse.ai</code>) AI agents from one calm, local-first workbench.</strong></p>
-<p><em>Zero npm dependencies · AES-256-GCM + Keychain Vault · Autonomous Captain Mode · Native MCP Server for Claude Code / Codex / Cursor</em></p>
+<p><strong>Local-First Multi-Agent Studio &amp; Native Stdio MCP Server for Meta Muse (<code>muse.ai</code>) · 缪缪世家</strong></p>
+<p><em>1-Command <code>npx</code> Launch · 0-Account Live Sandbox Demo · 1-Account Multi-Role Squad · 20+ Agent Isolated Fleet · Claude Code / Codex / Cursor MCP</em></p>
 
 <p>
   <a href="https://github.com/lida408/muse-family/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/lida408/muse-family/ci.yml?branch=main&style=flat-square&label=CI&color=2B6B4F" alt="CI" /></a>
-  <a href="LICENSE"><img src="https://img.shields.io/badge/License-AGPL--3.0-C96442?style=flat-square" alt="AGPL-3.0 License" /></a>
-  <img src="https://img.shields.io/badge/npm_dependencies-0-2B6B4F?style=flat-square" alt="Zero npm Dependencies" />
-  <img src="https://img.shields.io/badge/Encryption-AES--256--GCM-1E1D1B?style=flat-square" alt="AES-256-GCM" />
-  <img src="https://img.shields.io/badge/MCP-Ready-C96442?style=flat-square" alt="MCP Ready" />
-  <img src="https://img.shields.io/badge/Node.js-%3E%3D22.17-54514A?style=flat-square" alt="Node 22+" />
+  <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-2B6B4F?style=flat-square" alt="MIT License" /></a>
+  <img src="https://img.shields.io/badge/version-v1.1.0-C96442?style=flat-square" alt="v1.1.0" />
+  <img src="https://img.shields.io/badge/0_npm_deps-Node_22%2B-1E1D1B?style=flat-square" alt="0 npm deps" />
+  <img src="https://img.shields.io/badge/MCP-Ready_(10_Tools)-C96442?style=flat-square" alt="MCP Ready" />
+  <img src="https://img.shields.io/badge/npx-1--command-2B6B4F?style=flat-square" alt="npx 1-command" />
+  <a href="https://github.com/lida408/muse-family/stargazers"><img src="https://img.shields.io/github/stars/lida408/muse-family?style=flat-square&color=C96442" alt="GitHub Stars" /></a>
 </p>
 
 <p>
-  <strong>English</strong> · <a href="README_ZH.md">简体中文</a> · <a href="https://lida408.github.io/muse-family/">Docs Website</a> · <a href="https://lida408.github.io/muse-family/llms.txt">llms.txt</a>
-</p>
-
-<br />
-
-<img src="docs/images/workbench-captain.png" alt="MuseFamily Workbench in Captain Mode" width="100%" />
-
-<p>
-  <a href="https://github.com/lida408/muse-family/releases/tag/v1.0.0"><strong>Watch the 4 Official Launch Films (v1.0.0 Release · EN &amp; 中文 · 8 Videos) →</strong></a>
+  <strong>English</strong> · <a href="README_ZH.md">简体中文</a> · <a href="https://lida408.github.io/muse-family/">Live Docs &amp; Motion Demo</a> · <a href="https://lida408.github.io/muse-family/llms.txt">llms.txt</a>
 </p>
 
 </div>
 
----
-
-## Why MuseFamily?
-
-Running one Meta Muse agent is great. Running **10, 20, or 50 Muse agents in parallel** usually turns into a nightmare of cookie collisions, shared-IP checkpoints, chaotic follow-up tabs, and shady cloud SaaS wrappers asking you to upload your session cookies to someone else's server.
-
-**MuseFamily** solves the entire multi-agent lifecycle **100% locally on your own machine**:
-
-- **Zero Cloud Custody & Zero npm Bloat**: Built exclusively on Node.js 22+ native APIs (`node:sqlite`, `node:http`, `node:crypto`, `node:child_process`) — **zero third-party `npm` packages**, zero telemetry, `127.0.0.1`-only binding.
-- **Process-Level Isolation + Fail-Closed Networking**: Every account runs inside its own dedicated Python sidecar process with an isolated memory space, isolated proxy (`socks5h://` DNS-leak safe), and isolated Chrome profile with auto-aligned IANA timezone & locale. If a proxy drops, requests fail closed — **never silently leaking your host IP**.
-- **Autonomous Captain Mode**: Pick one Captain agent to plan, assign unique non-colliding identities/subtasks, dispatch the squad in parallel, review follow-up questions automatically, score every deliverable, auto-star the winners, and write an Executive Report.
-- **Inbox-Zero Round-2 Focus Queue**: When 20 agents finish Round 1 and ask clarifying questions or request cloud-computer approvals, clear the entire batch in seconds with a Superhuman-style Focus Queue, 1-click native option pills, and in-place encrypted credential autofill.
-- **Anti-Risk Shields & Guided Revival**: Built-in Residential / Mobile / Datacenter IP purity radar, automatic circuit breaker for flagged accounts, staggered dispatch, hot-swap Reserve Pool (with **100% history preservation**), and a step-by-step Revival Assistant.
-
----
-
-## MuseFamily vs. Alternatives
-
-| Capability | MuseFamily (Local Open Source) | Cloud SaaS Multi-Account Tools | Manual Browser Tabs |
-| :--- | :---: | :---: | :---: |
-| **Session Cookies Stay 100% Local** | Yes (AES-256-GCM + Keychain) | No (uploaded to 3rd-party servers) | Yes |
-| **Per-Account OS Process & Proxy Isolation** | Yes (Fail-Closed `socks5h://`) | Shared cloud egress pools | Manual & error-prone |
-| **Autonomous Captain Planning & Scoring** | Built-in 4-stage pipeline | No | No |
-| **Round-2 Inbox-Zero Focus Queue** | Built-in | No | Painful tab switching |
-| **IP Purity Radar & Timezone Auto-Sync** | Built-in (Residential vs Datacenter) | Rarely transparent | Manual |
-| **Reserve Pool + 100% History Retention** | Built-in hot-swap | Account loss = lost work | Lost on logout |
-| **Native MCP Server (Claude / Codex / IDE)** | Built-in (`stdio`) | Locked UI | No |
-| **Supply-Chain Risk (`node_modules`)** | **0 npm dependencies** | Closed source | N/A |
-
----
-
-## Feature Tour
-
-### 1. Autonomous Captain Mode (Plan -> Dispatch -> Review -> Score)
-Hand a single high-level objective to your Captain. MuseFamily orchestrates the full 4-stage loop: structured strategy breakdown, parallel squad execution across isolated sidecars, autonomous review rounds, ranked scoring (`0–100`), automatic starring of top outputs, and one-click Markdown / JSON export.
-
-<p align="center">
-  <img src="docs/images/captain-report.png" alt="Captain Mode 4-Stage Pipeline and Scoreboard" width="100%" />
-</p>
-
-### 2. Round-2 Inbox-Zero Focus Queue
-Broadcasting a prompt is easy; handling 20 simultaneous replies is where teams burn out. The Focus Queue pulls every pending decision, cloud-computer approval, native Muse option button, and encrypted Secure Input card into one keyboard-driven modal (`Cmd/Ctrl + Enter` sends and advances automatically).
-
-<p align="center">
-  <img src="docs/images/focus-queue.png" alt="Round-2 Inbox-Zero Focus Queue" width="100%" />
-</p>
-
-### 3. Fleet Health, Reserve Pool & Guided Revival Assistant
-Monitor real-time weekly quota bars, bonus token allocations, and exit IP purity at a glance. If an account triggers a verification checkpoint, the automatic circuit breaker isolates it immediately so the rest of your fleet never slows down — while preserving **100% of completed deliverables, media files, and chat logs**. Swap in a Reserve member in one click, or walk through the Guided Revival modal (auto-copies email, displays encrypted inbox link, swaps proxy on the spot, and launches timezone-aligned Chrome).
-
-<table>
-  <tr>
-    <td width="50%">
-      <img src="docs/images/members-shield.png" alt="Fleet Members and Circuit Breaker" width="100%" />
-    </td>
-    <td width="50%">
-      <img src="docs/images/revival-assistant.png" alt="Guided Revival Assistant Modal" width="100%" />
-    </td>
-  </tr>
-</table>
-
-### 4. IP Purity Radar & Isolated Clash Multi-Port Splitter
-Detect whether every proxy exits on a clean **Residential / ISP**, **Mobile**, or high-risk **Datacenter** IP before binding accounts. Optionally spin up an isolated secondary `verge-mihomo` port splitter (`127.0.0.1:17901+`, `tun: false`, `allow-lan: false`, never mutating your host proxy, DNS, or firewall).
-
-<p align="center">
-  <img src="docs/images/proxy-purity.png" alt="IP Purity Radar and Isolated Proxy Pool" width="100%" />
-</p>
-
----
-
-## Isolation & Security Architecture
-
-```mermaid
-flowchart LR
-    UI["Web Console / MCP Client<br/>(127.0.0.1 + Bearer Token)"] --> GW["Node.js 22+ Local Gateway<br/>(Zero npm Dependencies)"]
-    GW --> DB["SQLite + AES-256-GCM Vault<br/>(macOS Keychain / 0600 Master Key)"]
-    GW --> P1["Sidecar Process #1<br/>(Isolated Env + Cookie A)"]
-    GW --> P2["Sidecar Process #2<br/>(Isolated Env + Cookie B)"]
-    GW --> PN["Sidecar Process #N<br/>(Isolated Env + Cookie N)"]
-    P1 --> PX1["Proxy #1 (socks5h://)<br/>Fail-Closed · US Residential"]
-    P2 --> PX2["Proxy #2 (socks5h://)<br/>Fail-Closed · JP Residential"]
-    PN --> PXN["Proxy #N (socks5h://)<br/>Fail-Closed · EU Residential"]
-    PX1 --> MUSE["Meta Muse Cloud VMs"]
-    PX2 --> MUSE
-    PXN --> MUSE
+```bash
+npx -y github:lida408/muse-family
 ```
 
-### Security Invariants
-- **Localhost-only surface**: HTTP server binds strictly to `127.0.0.1`, guarded by a cryptographically random Bearer token (`0600`) plus strict Origin/Host checks.
-- **Encrypted at rest**: Session cookies, proxy credentials, prefill vault passwords, and verification pickup URLs are encrypted with **AES-256-GCM** using a master key stored in macOS Keychain (or `0600` local keyfile on Linux/Windows). Plaintext secrets never touch SQLite or command-line arguments.
-- **Process & browser boundary**: Each account gets its own Python subprocess (`sidecar/muse_worker.py`) and dedicated Chrome `--user-data-dir` synced via CDP `Emulation.setTimezoneOverride` to the proxy's IANA timezone.
-- **Zero telemetry**: No analytics, no crash reporters, no external control plane.
+<div align="center">
+  <sub>Zero clone · Zero <code>npm install</code> · Auto-bootstraps isolated Python <code>.venv</code> · Opens <code>http://127.0.0.1:4321</code> with an instant 5-Agent Sandbox Demo</sub>
+</div>
+
+<br />
+
+<p align="center">
+  <img src="docs/assets/hero-demo-en.gif" alt="MuseFamily 5-Agent Captain Mode Live Demo" width="100%" />
+</p>
 
 ---
 
-## Quick Start
+## Built for 0, 1, or 20+ Accounts
+
+Most multi-agent tools fail on one of two extremes: either they demand 20 pre-configured accounts before showing a single screen of value, or they ask you to upload session cookies to someone else's cloud wrapper. **MuseFamily (`MuseFleet MCP`)** runs **100% locally on `127.0.0.1`** and scales cleanly across every developer tier:
+
+| Your Setup | What Unlocks Out of the Box |
+| :--- | :--- |
+| **0 Accounts (Just Exploring)** | Click **`⚡ Live 5-Agent Sandbox Demo`** at `http://127.0.0.1:4321`. Watch Captain Mode plan, dispatch 5 specialist agents (`Nova-Arch`, `Nova-Build`, `Nova-Audit`, `Nova-Growth`, `Nova-QA`), stream real architecture &amp; code deliverables, score outputs `0–100`, and synthesize an Executive Report in **~10 seconds** — zero login required. |
+| **1 Account (Solo Builder)** | Click **`🔍 Auto-Detect Local Browser Session`** to import your signed-in local `muse.ai` browser session in 1 click. Run **Single-Account Multi-Role Squad** (`Architect · Builder · Reviewer`) for structured 3-angle critique &amp; synthesis, or delegate background research &amp; cloud-VM tasks straight from **Claude Code, Codex, or Cursor** via stdio MCP (`musefleet-mcp`). |
+| **2–20+ Accounts (Team &amp; Studio Fleet)** | Dedicated OS-level Python sidecar process per agent, **AES-256-GCM + OS Keychain** encrypted local vault, Superhuman-style **Round-2 Inbox-Zero Focus Queue** (`Cmd/Ctrl + Enter`), standby reserve hot-swap with 100% SQLite deliverable retention, and fail-closed `socks5h://` isolated session routing. |
+
+---
+
+## Why Builders Choose MuseFamily (`MuseFleet MCP`)
+
+- **Zero Cloud Custody &amp; Zero npm Dependencies**: Built exclusively on Node.js 22+ native modules (`node:sqlite`, `node:http`, `node:crypto`, `node:child_process`) — **0 third-party `npm` packages**, zero `node_modules` supply-chain surface, zero telemetry, strict `127.0.0.1` loopback binding.
+- **Full Bilingual (`EN / 中文`) Workbench**: Crisp English and Simplified Chinese UI out of the box (auto-detected from browser locale with a 1-click **`EN / 中文`** toggle in the sidebar footer).
+- **Autonomous Captain Mode (4-Stage Pipeline)**: Hand one high-level objective to a Captain agent — or run a Single-Account Multi-Role Squad. MuseFamily automates **Plan → Parallel Dispatch → Autonomous Review → `0–100` Scoring &amp; Executive Synthesis** with 1-click Markdown / JSON export.
+- **Round-2 Inbox-Zero Focus Queue**: When parallel agents return clarifying questions, native Muse option buttons, or Sentinel cloud-VM approval prompts, clear the entire queue inside one keyboard-driven modal (`Cmd/Ctrl + Enter` sends and advances).
+- **Process-Level &amp; Fail-Closed Session Isolation**: Each account executes inside its own persistent Python sidecar subprocess (`sidecar/muse_worker.py`), dedicated Chrome profile synced via CDP `Emulation.setTimezoneOverride`, and normalized `socks5h://` routing that fails closed rather than leaking your host IP.
+
+---
+
+## Feature Tour (English Workbench)
+
+### 1. Bilingual Multi-Agent Studio &amp; Instant 5-Agent Sandbox
+Launch with 0 accounts and test-drive the full 5-agent Captain pipeline immediately, auto-detect an existing local browser `muse.ai` session in one click, or dispatch parallel `Broadcast`, `Shard ({{item}})`, `Least-Busy`, and `Captain` batches.
+
+<p align="center">
+  <img src="docs/images/workbench-captain-en.png" alt="MuseFamily English Workbench Studio and Multi-Agent Dispatch" width="100%" />
+</p>
+
+### 2. Autonomous Captain Mode (`Plan -> Execute -> Review -> Score`)
+Inspect real per-agent engineering &amp; research deliverables side by side, ranked `0–100` with automated winner starring and a synthesized Executive Report ready for Markdown export or MCP retrieval.
+
+<p align="center">
+  <img src="docs/images/captain-report-en.png" alt="Captain Mode 4-Stage Pipeline, 0-100 Scoreboard, and Deliverables" width="100%" />
+</p>
+
+### 3. Round-2 Inbox-Zero Focus Queue
+Handle follow-up questions, 1-click native Muse option pills, Sentinel cloud-computer approvals (`allow_once` / `allow_always` / `deny`), and AES-256-GCM encrypted Secure Input cards without tab-juggling.
+
+<p align="center">
+  <img src="docs/images/focus-queue-en.png" alt="Round-2 Inbox-Zero Focus Queue in English UI" width="100%" />
+</p>
+
+### 4. Squad Health, Standby Reserve Pool &amp; Isolated Session Routing
+Monitor live weekly quota bars, exit network diagnostics, and session health at a glance. Automatic circuit breakers isolate paused sessions without stalling active batches — preserving **100% of completed outputs, media files, and transcripts** in local SQLite while allowing 1-click Standby Pool hot-swap.
+
+<p align="center">
+  <img src="docs/images/members-shield-en.png" alt="Agent Squad Health, Standby Pool, and Isolated Session Routing" width="100%" />
+</p>
+
+---
+
+## Quick Start (`npx` or Git Clone)
 
 ### Prerequisites
-- **Node.js `>= 22.17.0`** (uses built-in `node:sqlite`, zero `npm install` needed!)
-- **Python `3.11+`** (recommended via [`uv`](https://docs.astral.sh/uv/))
-- **Google Chrome** (optional, for isolated visual login & Guided Revival)
+- **Node.js `>= 22.17.0`** (uses built-in `node:sqlite`; zero `npm install` required)
+- **Python `3.11+`** (`uv` used automatically if installed; seamlessly falls back to standard `python3 -m venv` + `pip`)
+- **macOS, Linux, or Windows** (cross-platform `.venv` resolution &amp; Keychain / `0600` `.vault.key` encryption)
 
-### 1. Clone & Install Python Sidecar
+### Option A: 1-Command `npx` Launch (Recommended)
+```bash
+npx -y github:lida408/muse-family
+```
+Then open **`http://127.0.0.1:4321`** and click **`⚡ Live 5-Agent Sandbox Demo`** or **`🔍 Auto-Detect Local Browser Session`**.
+
+### Option B: Local Source Clone &amp; Test Suite
 ```bash
 git clone https://github.com/lida408/muse-family.git
 cd muse-family
 
-# Creates isolated .venv with muse-cli + curl-cffi
+# Creates isolated .venv with muse-cli, curl-cffi, and pyyaml
 npm run setup:python
-```
 
-### 2. Verify Everything Locally
-```bash
+# Run the zero-dependency native node:test suite
 npm test
-```
 
-### 3. Launch the Workbench
-```bash
+# Launch local workbench at http://127.0.0.1:4321
 npm start
 ```
-Open **`http://127.0.0.1:4321`** in your browser.
 
-> **Optional Chrome Extension**: Load `chrome-extension/` as an unpacked extension in `chrome://extensions` to import your currently signed-in Meta Muse session in one click (40 lines of readable vanilla JS).
+> **Optional Chrome Session Bridge**: Load `chrome-extension/` as an unpacked extension in `chrome://extensions` to push an active browser `muse.ai` session into your local vault in one click (~40 lines of auditable vanilla JS).
 
 ---
 
-## MCP Server Integration
+## Native Stdio MCP Server (`MuseFleet MCP`)
 
-Control your entire MuseFamily fleet directly from **Claude Code**, **Claude Desktop**, **OpenAI Codex**, **Cursor**, or **Antigravity** over `stdio`:
+Drive a single Meta Muse agent or an entire Captain-led squad directly from **Claude Code**, **Claude Desktop**, **OpenAI Codex**, **Cursor**, or **Antigravity** over `stdio`.
 
+You can copy the pre-filled snippet (with your local token) directly from **`Network & Settings -> Security & MCP`**, or use either configuration below:
+
+### Zero-Clone `npx` MCP Config
 ```json
 {
   "mcpServers": {
-    "musehub": {
-      "command": "node",
-      "args": ["/absolute/path/to/muse-family/server/mcp-server.mjs"],
+    "musefleet": {
+      "command": "npx",
+      "args": ["-y", "github:lida408/muse-family", "mcp"],
       "env": {
         "MUSEHUB_URL": "http://127.0.0.1:4321",
         "MUSEHUB_TOKEN": "YOUR_LOCAL_API_TOKEN"
@@ -175,68 +147,98 @@ Control your entire MuseFamily fleet directly from **Claude Code**, **Claude Des
 }
 ```
 
-You can copy the exact pre-filled config with your local token inside **Settings -> Security & MCP**.
+### Local Clone MCP Config
+```json
+{
+  "mcpServers": {
+    "musefleet": {
+      "command": "node",
+      "args": ["/absolute/path/to/muse-family/server/mcp-server.mjs"],
+      "env": {
+        "MUSEHUB_URL": "http://127.0.0.1:4321"
+      }
+    }
+  }
+}
+```
+*(When running on the same machine from a local clone, `server/mcp-server.mjs` automatically reads your encrypted loopback token from `data/muse_hub.db` if `MUSEHUB_TOKEN` is omitted.)*
 
-### Exposed MCP Tools
+### 10 Composable MCP Tools
 | Tool | Purpose |
 | :--- | :--- |
-| `muse_list_accounts` | Inspect active & reserve fleet health, quota %, and exit region |
-| `muse_check_account` | Verify a specific account's proxy exit IP and Meta Muse session health |
-| `muse_refresh_quotas` | Fast parallel refresh of real-time weekly quota & reset schedule across all accounts |
-| `muse_dispatch_task` | Send a single task to a specific account or auto-pick the least-busy / highest-quota agent |
-| `muse_dispatch_batch` | Concurrent `broadcast`, `shard` (`{{item}}`), `least_busy`, or `captain` execution |
-| `muse_get_batch` / `muse_list_batches` / `muse_export_batch` | Inspect Captain strategy, rankings, task replies, downloaded media paths, and Markdown reports |
-| `muse_list_approvals` / `muse_decide_approval` | Review and approve/deny cloud-computer egress or action prompts |
+| `muse_list_accounts` | List active &amp; standby squad health, quota %, bound routes, and exit regions |
+| `muse_check_account` | Probe a specific agent's session health and exit network diagnostics |
+| `muse_refresh_quotas` | Parallel refresh of live weekly plan quota and reset countdown across all agents |
+| `muse_dispatch_task` | Dispatch a single task (or auto-pick least-busy agent), including media download support |
+| `muse_dispatch_batch` | Run concurrent `broadcast`, `shard` (`{{item}}`), `least_busy`, or `captain` workflows |
+| `muse_get_batch` / `muse_list_batches` | Retrieve Captain strategy, per-agent deliverables, `0–100` rankings, and local media paths |
+| `muse_export_batch` | Export a structured Markdown Executive Report for any completed batch |
+| `muse_list_approvals` / `muse_decide_approval` | Inspect and approve/deny (`allow_once`, `allow_always`, `deny`) Sentinel cloud-VM prompts |
 
 ---
 
-## Project Structure
+## MuseFamily vs. Alternatives
 
+| Capability | MuseFamily (`MuseFleet MCP`) | Cloud Multi-Account Wrappers | Single-Session CLI / Browser Tabs |
+| :--- | :---: | :---: | :---: |
+| **0-Account Instant 5-Agent Sandbox** | Built-in (`POST /api/demo/run`) | No | CLI-only or none |
+| **1-Account Multi-Role Captain Squad** | `Architect · Builder · Reviewer` | No | Single linear thread |
+| **Credential &amp; Session Custody** | **100% Local** (AES-256-GCM + Keychain) | Uploaded to 3rd-party servers | Local browser / disk |
+| **Per-Agent Process &amp; Network Isolation** | Dedicated sidecar + Fail-Closed `socks5h://` | Shared remote egress pools | Manual profile juggling |
+| **Autonomous Captain `0–100` Scoring** | Built-in 4-stage pipeline | No | No |
+| **Round-2 Inbox-Zero Focus Queue** | Built-in modal + Sentinel VM approvals | No | Tab-switching fatigue |
+| **Native Stdio MCP Server** | 10 tools (`musefleet-mcp`) | Proprietary web UI only | Skill file or none |
+| **JS Supply-Chain Surface &amp; License** | **0 npm dependencies · MIT** | Closed source | Varies |
+
+---
+
+## Isolation &amp; Security Architecture
+
+```mermaid
+flowchart LR
+    UI["Bilingual Web Studio / MCP Client<br/>(127.0.0.1 + Bearer Token)"] --> GW["Node.js 22+ Local Gateway<br/>(0 npm Dependencies · MIT)"]
+    GW --> DEMO["0-Account Sandbox Engine<br/>(5-Agent Live SSE Pipeline)"]
+    GW --> DB["SQLite + AES-256-GCM Vault<br/>(OS Keychain / 0600 Master Key)"]
+    GW --> P1["Sidecar Process #1<br/>(Isolated Env + Session A)"]
+    GW --> PN["Sidecar Process #N<br/>(Isolated Env + Session N)"]
+    P1 --> PX1["Isolated Route #1 (socks5h://)<br/>Fail-Closed · Timezone Synced"]
+    PN --> PXN["Isolated Route #N (socks5h://)<br/>Fail-Closed · Timezone Synced"]
+    PX1 --> MUSE["Meta Muse Cloud VMs (muse.ai)"]
+    PXN --> MUSE
+```
+
+### Project Structure
 ```text
 muse-family/
+├── bin/
+│   └── muse-family.mjs    # 1-command npx CLI launcher (`start` & `mcp`)
 ├── server/
 │   ├── index.mjs          # Zero-dep HTTP API, SSE bus, static asset server
-│   ├── db.mjs             # Native node:sqlite persistence & schema migrations
-│   ├── vault.mjs          # AES-256-GCM encryption + macOS Keychain integration
-│   ├── dispatcher.mjs     # Broadcast / Shard / Captain Mode 4-stage engine
-│   ├── worker-pool.mjs    # Isolated per-account Python sidecar pool
-│   ├── proxy.mjs          # socks5h:// normalizer, masking & conflict detector
-│   ├── chrome-login.mjs   # Per-account Chrome launcher with CDP timezone sync
-│   ├── clash-router.mjs   # Optional isolated secondary port splitter
-│   └── mcp-server.mjs     # Stdio Model Context Protocol server
+│   ├── demo-runner.mjs    # 0-account 5-agent live Captain sandbox engine
+│   ├── db.mjs             # Native node:sqlite persistence & migrations
+│   ├── vault.mjs          # AES-256-GCM encryption + Keychain / 0600 keyfile
+│   ├── dispatcher.mjs     # 1-account Multi-Role & N-account Captain dispatcher
+│   ├── worker-pool.mjs    # Cross-platform per-account Python sidecar pool
+│   ├── proxy.mjs          # Fail-closed socks5h:// normalizer & conflict guard
+│   ├── chrome-login.mjs   # Per-agent Chrome launcher with CDP timezone sync
+│   └── mcp-server.mjs     # Zero-dep stdio MCP server (`musefleet-mcp`)
 ├── sidecar/
-│   └── muse_worker.py     # Persistent per-account JSON-RPC worker + IP purity probe
-├── web/                   # Vanilla ES-module warm editorial UI + bespoke SVG icons
-├── chrome-extension/      # 40-line local 1-click session importer
-├── tests/                 # Zero-dep native node:test suite
-└── docs/                  # Brand SVG mark & sanitized Retina screenshots
+│   └── muse_worker.py     # Persistent JSON-RPC worker + network diagnostics
+├── web/                   # Bilingual (EN / 中文) vanilla ES-module studio UI
+├── chrome-extension/      # Bilingual 1-click browser session bridge
+├── server.json            # Official MCP Registry manifest (`io.github.lida408/muse-family`)
+└── tests/                 # Zero-dep native node:test suite
 ```
 
 ---
 
-## Frequently Asked Questions (FAQ)
+## License &amp; Responsible Use
 
-### How do I manage multiple Meta Muse (`muse.ai`) accounts safely without uploading cookies?
-MuseFamily runs 100% locally on `127.0.0.1:4321` with zero third-party `npm` dependencies and zero telemetry. Session cookies and secrets are encrypted on disk with **AES-256-GCM** using a master key in macOS Keychain (or a `0600` local keyfile), and each account executes inside its own dedicated Python sidecar process over a fail-closed `socks5h://` proxy.
-
-### Can I connect Meta Muse (`muse.ai`) to Claude Code, Claude Desktop, OpenAI Codex, or Cursor via MCP?
-Yes. MuseFamily ships with a zero-dependency JSON-RPC 2.0 `stdio` MCP server (`server/mcp-server.mjs`) exposing 10 tools (`muse_list_accounts`, `muse_refresh_quotas`, `muse_dispatch_task`, `muse_dispatch_batch`, `muse_get_batch`, `muse_export_batch`, `muse_list_approvals`, `muse_decide_approval`, etc.). You can delegate single tasks or full Autonomous Captain squads straight from your coding agent or IDE.
-
-### What happens to generated videos, deliverables, and chat logs if an account pauses for verification?
-Nothing is lost. Every completed reply, downloaded media file, and batch report stays persisted in your local SQLite database. The automatic circuit breaker isolates the paused account so parallel batches keep moving, and you can hot-swap a Reserve Pool account in one click or restore the account with the Guided Revival Assistant.
-
-### Why is MuseFamily built with zero npm dependencies?
-An orchestrator holding local AI credentials should minimize its attack surface. Relying solely on Node.js 22+ built-in APIs (`node:sqlite`, `node:http`, `node:crypto`, `node:child_process`) removes `node_modules` supply-chain risk, installs instantly, and makes the entire server easy to audit line by line.
-
----
-
-## License & Responsible Use
-
-- **License**: Released under the **[GNU Affero General Public License v3.0 (AGPL-3.0)](LICENSE)**. You are free to inspect, run, modify, and self-host MuseFamily; any modified version deployed as a network service must also release its full source code under AGPL-3.0.
-- **Disclaimer**: MuseFamily is an independent, local-first orchestration tool not affiliated with or endorsed by Meta Platforms, Inc. Users are solely responsible for complying with Meta Muse's Terms of Service and applicable local laws. Never use this software to evade platform security controls or abuse third-party services.
+- **License**: Released under the permissive **[MIT License](LICENSE)** (`v1.1.0`) — free for personal, research, agency, and commercial workflows.
+- **Disclaimer**: MuseFamily (`MuseFleet MCP`) is an independent, local-first multi-agent orchestration tool and MCP server, not affiliated with or endorsed by Meta Platforms, Inc. Users are responsible for complying with `muse.ai` Terms of Service and applicable laws.
 
 ---
 
 <div align="center">
-  <sub>Crafted for builders who want calm control over multi-agent scale. If MuseFamily saves you hours, consider giving it a Star.</sub>
+  <strong>If MuseFamily (`MuseFleet MCP`) levels up your Claude Code / Codex / Meta Muse workflow, please <a href="https://github.com/lida408/muse-family">★ Star the repo on GitHub</a>!</strong>
 </div>
