@@ -1,18 +1,23 @@
 {
   "name": "muse-family",
-  "version": "1.0.1",
-  "private": true,
+  "version": "1.1.0",
   "type": "module",
-  "license": "AGPL-3.0-only",
-  "description": "Local-first, zero-npm-dependency multi-account fleet orchestrator, Captain Mode engine, and MCP server for Meta Muse (muse.ai)",
+  "license": "MIT",
+  "description": "Local-first, zero-npm-dependency multi-agent studio, Captain Mode engine, and MCP server for Meta Muse (muse.ai)",
   "homepage": "https://lida408.github.io/muse-family/",
   "repository": {
     "type": "git",
     "url": "https://github.com/lida408/muse-family.git"
   },
+  "bin": {
+    "muse-family": "./bin/muse-family.mjs",
+    "musefleet-mcp": "./server/mcp-server.mjs"
+  },
   "keywords": [
     "meta-muse",
     "muse-ai",
+    "muse-family",
+    "musefleet-mcp",
     "ai-agents",
     "multi-agent",
     "orchestrator",
@@ -26,10 +31,10 @@
     "zero-dependencies"
   ],
   "scripts": {
-    "start": "node server/index.mjs",
+    "start": "node bin/muse-family.mjs start",
     "mcp": "node server/mcp-server.mjs",
     "test": "node --test tests/*.test.mjs",
-    "setup:python": "uv venv .venv --python 3.12 && uv pip install --python .venv/bin/python 'muse-cli>=0.3.34' 'curl-cffi>=0.17'"
+    "setup:python": "node bin/muse-family.mjs setup \"muse-cli>=0.3.34,<0.5.0\" \"curl-cffi>=0.17\" \"pyyaml>=6.0\""
   },
   "engines": {
     "node": ">=22.17.0"

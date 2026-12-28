@@ -15,6 +15,30 @@ import path from 'node:path';
 import fs from 'node:fs';
 import { nowIso } from './db.mjs';
 
+export const SINGLE_ACCOUNT_CAPTAIN_ROLES = [
+  {
+    key: 'Architect',
+    tag: '[Architect]',
+    roleLabel: '[Architect] System Architecture & Blueprint',
+    focus:
+      'You are acting strictly as the Principal System Architect ([Architect]). Deliver a rigorous architecture blueprint, clear module/interface contracts, trade-offs, and risk boundaries. Do NOT ask clarifying questions—execute directly.',
+  },
+  {
+    key: 'Builder',
+    tag: '[Builder]',
+    roleLabel: '[Builder] Core Implementation & Deliverables',
+    focus:
+      'You are acting strictly as the Lead Builder ([Builder]). Deliver concrete, production-ready implementation code / actionable execution artifacts with clean error handling. Do NOT ask clarifying questions—execute directly.',
+  },
+  {
+    key: 'Reviewer',
+    tag: '[Reviewer]',
+    roleLabel: '[Reviewer] Adversarial Audit, Security & QA',
+    focus:
+      'You are acting strictly as the Staff Critical Reviewer ([Reviewer]). Stress-test assumptions, audit security and failure modes, verify edge cases, and provide an actionable QA verification checklist. Do NOT ask clarifying questions—execute directly.',
+  },
+];
+
 export function renderPrompt(template, item, index) {
   const tpl = String(template || '').trim();
   const val = String(item ?? '').trim();
@@ -207,6 +231,27 @@ export class Dispatcher {
     await Promise.all(runners);
   }
 
+  _enforceDirectBatchSafety(targetAccounts, { allowDirectBatch = false, dryRun = false } = {}) {
+    if (dryRun || allowDirectBatch) return;
+    const uniqueReal = new Map();
+    for (const acc of targetAccounts || []) {
+      const realId = acc?.account_id || acc?.id;
+      if (!realId) continue;
+      const realAcc = this.store.getAccountPublic(realId) || acc;
+      uniqueReal.set(realId, realAcc);
+    }
+    const distinct = [...uniqueReal.values()];
+    if (distinct.length >= 3 && distinct.every((a) => (a.proxy_mode || 'direct') === 'direct')) {
+      const n = distinct.length;
+      const err = new Error(
+        `[Safety Guard / 安全护栏] Blocked concurrent dispatch to ${n} accounts sharing a single direct IP (proxy_mode="direct") to prevent automated multi-account session checkpoints. Bind isolated per-account proxies first, or pass allowDirectBatch: true to override. / 已拦截 ${n} 个直连 (direct) 账号同出口批量并发，防止同 IP 批量触发平台安全复核；请先配置独立网络会话隔离，或显式传入 allowDirectBatch: true 确认放行。`
+      );
+      err.code = 'DIRECT_BATCH_SAFETY_GUARD';
+      err.status = 400;
+      throw err;
+    }
+  }
+
   /**
    * Plan & submit a batch (or dry-run preview without executing).
    */
@@ -226,6 +271,7 @@ export class Dispatcher {
     expectMedia = false,
     attachments = [],
     waitSeconds = 240,
+    allowDirectBatch = false,
     dryRun = false,
   }) {
     if (mode === 'captain') {
@@ -243,6 +289,7 @@ export class Dispatcher {
         expectMedia,
         attachments,
         waitSeconds,
+        allowDirectBatch,
         dryRun,
       });
     }
@@ -317,6 +364,12 @@ export class Dispatcher {
       });
     }
 
+    const dispatchedAccountIds = [...new Set(plannedTasks.map((t) => t.accountId))];
+    const dispatchedAccounts = dispatchedAccountIds
+      .map((id) => eligible.find((a) => a.id === id))
+      .filter(Boolean);
+    this._enforceDirectBatchSafety(dispatchedAccounts, { allowDirectBatch, dryRun });
+
     if (dryRun) {
       return {
         dryRun: true,
@@ -377,10 +430,25 @@ export class Dispatcher {
 
   // ---- Captain Orchestration Mode (🎖 队长带队模式) ----
 
+  _buildSingleAccountRoleSquad(captain) {
+    return SINGLE_ACCOUNT_CAPTAIN_ROLES.map((spec) => ({
+      ...captain,
+      id: captain.id,
+      account_id: captain.id,
+      slot_key: `${captain.id}#${spec.key}`,
+      name: spec.tag,
+      role_key: spec.key,
+      role_tag: spec.tag,
+      role_label: spec.roleLabel,
+      role_focus: spec.focus,
+      single_account_role: true,
+    }));
+  }
+
   _resolveCaptainAndSquad({ captainAccountId = null, squadAccountIds = null } = {}) {
     const allEligible = this._eligibleAccounts(null);
     if (allEligible.length === 0) {
-      throw new Error('没有可用的已登录 Muse 账号（请先导入或登录至少 2 个启用中的账号）');
+      throw new Error('没有可用的已登录 Muse 账号（请先导入或登录至少 1 个启用中的账号）');
     }
 
     let captain = captainAccountId
@@ -391,7 +459,27 @@ export class Dispatcher {
       throw new Error('所选队长账号不可用或未登录，请在成员中选择已登录的队长');
     }
 
+    // Single-Account Multi-Role Squad: when only 1 eligible account exists (or caller explicitly targets just captain),
+    // run 3 distinct specialist role tasks ([Architect], [Builder], [Reviewer]) sequentially on that 1 account!
+    if (allEligible.length === 1) {
+      if (Array.isArray(squadAccountIds) && squadAccountIds.some((id) => id && id !== captain.id)) {
+        throw new Error('所选队员均不可用（请检查登录态、熔断或代理绑定状态）');
+      }
+      return {
+        captain,
+        squad: this._buildSingleAccountRoleSquad(captain),
+        singleAccountMultiRole: true,
+      };
+    }
+
     if (Array.isArray(squadAccountIds)) {
+      if (squadAccountIds.length === 1 && squadAccountIds[0] === captain.id) {
+        return {
+          captain,
+          squad: this._buildSingleAccountRoleSquad(captain),
+          singleAccountMultiRole: true,
+        };
+      }
       const reqSet = new Set(squadAccountIds.filter((id) => id && id !== captain.id));
       if (reqSet.size === 0) {
         throw new Error(`队长「${captain.name}」至少需要 1 名明确勾选的执行队员（已阻止自动扩大到全员）`);
@@ -400,23 +488,32 @@ export class Dispatcher {
       if (squad.length === 0) {
         throw new Error(`所选队员均不可用（请检查登录态、熔断或代理绑定状态）`);
       }
-      return { captain, squad };
+      return { captain, squad, singleAccountMultiRole: false };
     }
 
     const squad = allEligible.filter((a) => a.id !== captain.id);
     if (squad.length === 0) {
-      throw new Error(`队长「${captain.name}」至少需要 1 名执行队员（请勾选除队长外的成员）`);
+      return {
+        captain,
+        squad: this._buildSingleAccountRoleSquad(captain),
+        singleAccountMultiRole: true,
+      };
     }
-    return { captain, squad };
+    return { captain, squad, singleAccountMultiRole: false };
   }
 
   _matchSquadMember(rawName, squad) {
     const needle = String(rawName || '').trim();
     if (!needle) return null;
-    const exact = squad.find((a) => a.name === needle || a.id === needle);
+    const exact = squad.find((a) => a.name === needle || a.slot_key === needle || (!a.single_account_role && a.id === needle));
     if (exact) return exact;
     const lower = needle.toLowerCase();
-    const ci = squad.find((a) => a.name.toLowerCase() === lower);
+    const stripped = lower.replace(/^\[|\]$/g, '').trim();
+    const ci = squad.find((a) => {
+      const aLower = String(a.name || '').toLowerCase();
+      const aStripped = aLower.replace(/^\[|\]$/g, '').trim();
+      return aLower === lower || (stripped && aStripped === stripped) || (a.role_key && a.role_key.toLowerCase() === stripped);
+    });
     if (ci) return ci;
     // Match standalone numeric shorthand e.g. "1" / "01号" / "成员01" -> "01" without substring collision
     const numMatch = needle.match(/^\D*0*(\d+)\D*$/);
@@ -434,22 +531,30 @@ export class Dispatcher {
       const byTid = tasks.find((t) => t.id === item.task_id);
       if (byTid) return byTid;
     }
-    if (item.account_id) {
-      const byAid = tasks.find((t) => t.account_id === item.account_id);
-      if (byAid) return byAid;
+    const needle = String(item.member || item.account || item.name || item.role || '').trim();
+    if (needle) {
+      const exact = tasks.find((t) => t.account_name === needle || t.id === needle);
+      if (exact) return exact;
+      const lower = needle.toLowerCase();
+      const stripped = lower.replace(/^\[|\]$/g, '').trim();
+      const ci = tasks.find((t) => {
+        const tLower = String(t.account_name || '').toLowerCase();
+        const tStripped = tLower.replace(/^\[|\]$/g, '').trim();
+        return tLower === lower || (stripped && tStripped === stripped);
+      });
+      if (ci) return ci;
+      const numMatch = needle.match(/^\D*0*(\d+)\D*$/);
+      if (numMatch) {
+        const n = parseInt(numMatch[1], 10);
+        const byNum = tasks.find((t) => /^\d+$/.test(String(t.account_name || '')) && parseInt(t.account_name, 10) === n);
+        if (byNum) return byNum;
+      }
+      const byUniqueAidNeedle = tasks.filter((t) => t.account_id === needle);
+      if (byUniqueAidNeedle.length === 1) return byUniqueAidNeedle[0];
     }
-    const needle = String(item.member || item.account || item.name || '').trim();
-    if (!needle) return null;
-    const exact = tasks.find((t) => t.account_name === needle || t.account_id === needle || t.id === needle);
-    if (exact) return exact;
-    const lower = needle.toLowerCase();
-    const ci = tasks.find((t) => String(t.account_name || '').toLowerCase() === lower);
-    if (ci) return ci;
-    const numMatch = needle.match(/^\D*0*(\d+)\D*$/);
-    if (numMatch) {
-      const n = parseInt(numMatch[1], 10);
-      const byNum = tasks.find((t) => /^\d+$/.test(String(t.account_name || '')) && parseInt(t.account_name, 10) === n);
-      if (byNum) return byNum;
+    if (item.account_id) {
+      const byAid = tasks.filter((t) => t.account_id === item.account_id);
+      if (byAid.length === 1) return byAid[0];
     }
     return null;
   }
@@ -468,7 +573,7 @@ export class Dispatcher {
     title = '',
     goal = '',
     captainAccountId = null,
-    squadAccountIds = [],
+    squadAccountIds = null,
     reviewRoundsMax = 1,
     confirmPlan = false,
     staggerSeconds = 0,
@@ -478,6 +583,7 @@ export class Dispatcher {
     expectMedia = false,
     attachments = [],
     waitSeconds = 240,
+    allowDirectBatch = false,
     dryRun = false,
   }) {
     const cleanGoal = String(goal || '').trim();
@@ -485,15 +591,22 @@ export class Dispatcher {
     if (!cleanGoal && !hasAtt) {
       throw new Error('请先输入交给队长的总目标（或附带参考文件）');
     }
-    const { captain, squad } = this._resolveCaptainAndSquad({ captainAccountId, squadAccountIds });
+    const { captain, squad, singleAccountMultiRole } = this._resolveCaptainAndSquad({ captainAccountId, squadAccountIds });
+    this._enforceDirectBatchSafety(squad, { allowDirectBatch, dryRun });
     const roundsMax = Math.max(0, Math.min(2, Number.isFinite(Number(reviewRoundsMax)) ? Number(reviewRoundsMax) : 1));
 
     if (dryRun) {
       return {
         dryRun: true,
         mode: 'captain',
+        singleAccountMultiRole: Boolean(singleAccountMultiRole),
         captain: { id: captain.id, name: captain.name, group_name: captain.group_name },
-        squad: squad.map((a) => ({ id: a.id, name: a.name, group_name: a.group_name })),
+        squad: squad.map((a) => ({
+          id: a.id,
+          name: a.name,
+          ...(a.role_label ? { role: a.role_label } : {}),
+          group_name: a.group_name,
+        })),
         reviewRoundsMax: roundsMax,
         confirmPlan: Boolean(confirmPlan),
         plannedCount: squad.length,
@@ -503,10 +616,11 @@ export class Dispatcher {
     const effectiveGoal = cleanGoal || '请结合附带文件为队员分配任务并汇总最终成果。';
     const batchTitle =
       title.trim() ||
-      `${captain.name}带队 · ${effectiveGoal.replace(/\s+/g, ' ').slice(0, 22)}${effectiveGoal.length > 22 ? '…' : ''}`;
+      `${captain.name}${singleAccountMultiRole ? '多角色评审团' : '带队'} · ${effectiveGoal.replace(/\s+/g, ' ').slice(0, 22)}${effectiveGoal.length > 22 ? '…' : ''}`;
 
     const initialCaptainState = {
       phase: 'planning',
+      single_account_multi_role: Boolean(singleAccountMultiRole),
       captain_id: captain.id,
       captain_name: captain.name,
       captain_session_id: null,
@@ -521,7 +635,9 @@ export class Dispatcher {
       report_markdown: '',
       verdict: '',
       rankings: [],
-      status_message: `队长「${captain.name}」正在统筹拆解目标与命名分工（队员 ${squad.length} 位）…`,
+      status_message: singleAccountMultiRole
+        ? `单号多角色评审团已启动：队长「${captain.name}」正在为 [Architect] · [Builder] · [Reviewer] 制定三线分工…`
+        : `队长「${captain.name}」正在统筹拆解目标与命名分工（队员 ${squad.length} 位）…`,
       error: null,
       updated_at: nowIso(),
     };
@@ -531,7 +647,7 @@ export class Dispatcher {
       mode: 'captain',
       promptTemplate: effectiveGoal,
       items: squad.map((a) => a.name),
-      targetAccountIds: squad.map((a) => a.id),
+      targetAccountIds: singleAccountMultiRole ? [captain.id] : squad.map((a) => a.id),
       useIsolatedThread,
       downloadMedia,
       waitSeconds: Math.max(30, Math.min(900, Number(waitSeconds) || (expectMedia ? 480 : 240))),
@@ -625,9 +741,16 @@ export class Dispatcher {
     const batch = this.store.getBatch(batchId);
     if (!batch || batch.mode !== 'captain') return;
     const cs = batch.captain_state || {};
-    const squad = (batch.target_account_ids || [])
-      .map((id) => this.store.getAccountPublic(id))
-      .filter((a) => a && a.enabled && a.has_cookie);
+    const isMultiRole = Boolean(cs.single_account_multi_role);
+    let squad;
+    if (isMultiRole) {
+      const solo = this.store.getAccountPublic(batch.captain_account_id);
+      squad = solo && solo.enabled && solo.has_cookie ? this._buildSingleAccountRoleSquad(solo) : [];
+    } else {
+      squad = (batch.target_account_ids || [])
+        .map((id) => this.store.getAccountPublic(id))
+        .filter((a) => a && a.enabled && a.has_cookie);
+    }
 
     if (squad.length === 0) {
       this._patchCaptainState(batchId, { phase: 'failed', error: '执行队员列表为空', status_message: '带队失败：无可用队员' });
@@ -636,24 +759,29 @@ export class Dispatcher {
 
     const rosterText = squad
       .map((a, idx) => {
+        if (a.single_account_role) {
+          return `${idx + 1}. 专职角色「${a.name}」（职责定位：${a.role_label}）`;
+        }
         const rem = typeof a.quota?.remaining_percent === 'number' ? `周余量 ${a.quota.remaining_percent}%` : '额度未知';
         return `${idx + 1}. 队员编号「${a.name}」（分组：${a.group_name}，${rem}${a.exit_region ? `，地区：${a.exit_region}` : ''}）`;
       })
       .join('\n');
 
     const planningPrompt = [
-      `你是「缪缪世家」的总指挥队长（${cs.captain_name || '队长'}）。老板交给你一项团队总目标，请由你全权统筹规划并拆解给下列 ${squad.length} 名独立队员并行执行。`,
+      isMultiRole
+        ? `你是「缪缪世家」的总指挥队长（${cs.captain_name || '队长'}）。当前处于【单号多角色专家评审团模式（Single-Account Multi-Role Squad）】，请将总目标拆解为 3 个严格正交的专职角色任务（[Architect] 架构蓝图、[Builder] 核心实现、[Reviewer] 审校压测），依次在独立隔离会话中执行。`
+        : `你是「缪缪世家」的总指挥队长（${cs.captain_name || '队长'}）。老板交给你一项团队总目标，请由你全权统筹规划并拆解给下列 ${squad.length} 名独立队员并行执行。`,
       '',
       `【老板总目标】`,
       cs.goal || batch.prompt_template,
       '',
-      `【本次可调度队员（共 ${squad.length} 位）】`,
+      `【本次可调度${isMultiRole ? '专职角色' : '队员'}（共 ${squad.length} 位）】`,
       rosterText,
       '',
       `【队长铁律】`,
       `1. 所有命名、编号、邮箱/账号 Handle、防撞车规范、角色分工、执行细节全部由你当场拍板决定，绝对不要反问老板，也不允许任何队员反问老板。`,
-      `2. 每位队员拿到的是完全独立的专属指令（prompt），指令里必须写明该队员自己的唯一命名/编号/具体交付格式，并明确要求「不要反问确认，直接执行并汇报结果」。`,
-      `3. 必须覆盖上述全部 ${squad.length} 位队员，且每个人的 member 字段必须严格使用上述队员编号原文（如 "${squad[0].name}"）。`,
+      `2. 每位${isMultiRole ? '专职角色' : '队员'}拿到的是完全独立的专属指令（prompt），指令里必须写明该角色的职责边界与具体交付格式，并明确要求「不要反问确认，直接执行并汇报结果」。`,
+      `3. 必须覆盖上述全部 ${squad.length} 位，且每个人的 member 字段必须严格使用上述编号原文（如 "${squad[0].name}"）。`,
       `4. 请仅输出一个合法的 JSON 对象（不要加多余寒暄），格式严格如下：`,
       '```json',
       '{',
@@ -663,7 +791,7 @@ export class Dispatcher {
       '    {',
       `      "member": "${squad[0].name}",`,
       '      "role": "简短标签（例如分配的唯一命名或细分方向，12字内）",',
-      '      "prompt": "发给该队员的完整可执行指令（包含其专属命名/分工、交付要求与禁止反问声明）"',
+      '      "prompt": "发给该成员的完整可执行指令（包含其专属分工、交付要求与禁止反问声明）"',
       '    }',
       '  ]',
       '}',
@@ -673,7 +801,7 @@ export class Dispatcher {
     try {
       const planAttachments = this.batchExtras?.get(batchId)?.attachments || [];
       const capRes = await this._callCaptain(batchId, batch.captain_account_id, planningPrompt, {
-        stageLabel: '拆解任务与统筹命名',
+        stageLabel: isMultiRole ? '拆解多角色评审团分工' : '拆解任务与统筹命名',
         attachments: planAttachments,
       });
       if (this.cancelledBatches.has(batchId)) return;
@@ -681,25 +809,35 @@ export class Dispatcher {
       const parsed = extractJsonObject(capRes.reply_text, ['assignments', 'strategy']);
       const rawAssignments = Array.isArray(parsed?.assignments) ? parsed.assignments : [];
 
-      const byAccountId = new Map();
+      const bySlotKey = new Map();
       for (const item of rawAssignments) {
         if (!item || typeof item !== 'object') continue;
-        const matched = this._matchSquadMember(item.member || item.account || item.name, squad);
-        if (!matched || byAccountId.has(matched.id)) continue;
+        const matched = this._matchSquadMember(item.member || item.account || item.name || item.role, squad);
+        const key = matched ? matched.slot_key || matched.id : null;
+        if (!matched || !key || bySlotKey.has(key)) continue;
         const p = String(item.prompt || item.instruction || '').trim();
         if (!p) continue;
-        byAccountId.set(matched.id, {
-          account_id: matched.id,
+        bySlotKey.set(key, {
+          account_id: matched.account_id || matched.id,
           member: matched.name,
-          role: String(item.role || item.title || `分工 #${byAccountId.size + 1}`).trim().slice(0, 48),
+          role: String(item.role || item.title || matched.role_label || `分工 #${bySlotKey.size + 1}`).trim().slice(0, 48),
           prompt: p,
         });
       }
 
-      // Guarantee every selected squad member gets a clean, non-colliding assignment even if Captain omitted any
+      // Guarantee every selected squad member (or specialist role) gets a clean, distinct assignment even if Captain omitted any
       const plan = squad.map((acc, idx) => {
-        const hit = byAccountId.get(acc.id);
+        const key = acc.slot_key || acc.id;
+        const hit = bySlotKey.get(key);
         if (hit) return hit;
+        if (acc.single_account_role) {
+          return {
+            account_id: acc.account_id || acc.id,
+            member: acc.name,
+            role: acc.role_label,
+            prompt: `${acc.role_focus}\n\nObjective:\n${cs.goal || batch.prompt_template}`,
+          };
+        }
         return {
           account_id: acc.id,
           member: acc.name,
@@ -718,7 +856,7 @@ export class Dispatcher {
           strategy,
           naming_rule: namingRule,
           plan,
-          status_message: `队长「${cs.captain_name}」已完成 ${plan.length} 位队员的分工与命名统筹，等待你批准发兵`,
+          status_message: `队长「${cs.captain_name}」已完成 ${plan.length} 位${isMultiRole ? '专职角色' : '队员'}的分工统筹，等待你批准发兵`,
         });
         return;
       }
@@ -729,7 +867,9 @@ export class Dispatcher {
         strategy,
         naming_rule: namingRule,
         plan,
-        status_message: `队长已完成拆解，正在派发给 ${plan.length} 位队员并行执行…`,
+        status_message: isMultiRole
+          ? `队长已完成拆解，正在顺序执行 [Architect] · [Builder] · [Reviewer] 3 个专职角色…`
+          : `队长已完成拆解，正在派发给 ${plan.length} 位队员并行执行…`,
       });
 
       await this._executeCaptainSquad(batchId);
@@ -783,15 +923,26 @@ export class Dispatcher {
     const readyBatch = this.store.getBatch(batchId);
     this.events?.emit('batch.updated', { batch: readyBatch });
 
-    // 2. Parallel fan-out across all isolated squad members (with optional concurrency cap & anti-burst stagger)
+    // 2. Execute squad tasks (sequentially on 1 account in Single-Account Multi-Role mode; parallel fan-out across distinct accounts otherwise)
     const queued = (readyBatch.tasks || []).filter((t) => t.status === 'queued');
-    const extras = this.batchExtras?.get(batchId) || {};
-    const staggerSec = extras.staggerSeconds || 0;
-    const maxConc = extras.maxConcurrency || 0;
-    await this._runWithConcurrency(queued, maxConc, async (task, idx) => {
-      if (staggerSec > 0 && idx > 0) await this._staggerDelay(batchId, task, maxConc > 0 ? idx % maxConc : idx, staggerSec);
-      return this._executeTask(readyBatch, task);
-    });
+    if (cs.single_account_multi_role) {
+      for (let idx = 0; idx < queued.length; idx += 1) {
+        if (this.cancelledBatches.has(batchId)) break;
+        const task = queued[idx];
+        this._patchCaptainState(batchId, {
+          status_message: `单号多角色顺序执行 (${idx + 1}/${queued.length})：${task.account_name} 正在产出专业交付…`,
+        });
+        await this._executeTask(readyBatch, task);
+      }
+    } else {
+      const extras = this.batchExtras?.get(batchId) || {};
+      const staggerSec = extras.staggerSeconds || 0;
+      const maxConc = extras.maxConcurrency || 0;
+      await this._runWithConcurrency(queued, maxConc, async (task, idx) => {
+        if (staggerSec > 0 && idx > 0) await this._staggerDelay(batchId, task, maxConc > 0 ? idx % maxConc : idx, staggerSec);
+        return this._executeTask(readyBatch, task);
+      });
+    }
     if (this.cancelledBatches.has(batchId)) return;
 
     // 3. Captain Auto-Review & Targeted Follow-Up Loop (capped 0..2 rounds)
@@ -970,10 +1121,12 @@ export class Dispatcher {
 
         if (validFollowups.length === 0) break;
 
-        // Execute Captain's targeted follow-ups concurrently in their existing isolated sessions
+        // Execute Captain's targeted follow-ups (sequentially in single-account multi-role mode; concurrently otherwise)
         const extras = this.batchExtras?.get(batchId) || { expectMedia: false, attachments: [] };
-        await Promise.allSettled(
-          validFollowups.map((v) => {
+        await this._runWithConcurrency(
+          validFollowups,
+          curCs.single_account_multi_role ? 1 : 0,
+          (v) => {
             const latestTask = this.store.getTask(v.task.id);
             const nextTurns = [
               ...this._ensureTurns(latestTask),
@@ -995,7 +1148,7 @@ export class Dispatcher {
               preserve_history: true,
             };
             return this._executeTask(curBatch, execTask);
-          })
+          }
         );
       } catch (err) {
         const prevLog = (this.store.getBatch(batchId)?.captain_state?.review_log) || [];

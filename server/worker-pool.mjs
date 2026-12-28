@@ -16,9 +16,41 @@ import readline from 'node:readline';
 import { spawn } from 'node:child_process';
 import { buildIsolatedWorkerEnv } from './vault.mjs';
 
+/**
+ * Resolve the isolated `.venv` Python binary across Windows, macOS, and Linux,
+ * falling back to `python3` / `python` on PATH when `.venv` has not been built yet.
+ */
+export function resolvePythonBinary(
+  projectRoot,
+  { platform = process.platform, env = process.env, existsSync = fs.existsSync } = {}
+) {
+  if (env.MUSEHUB_PYTHON && String(env.MUSEHUB_PYTHON).trim()) {
+    return String(env.MUSEHUB_PYTHON).trim();
+  }
+  const pathMod = platform === 'win32' ? path.win32 : platform === process.platform ? path : path.posix;
+  const venvBin =
+    platform === 'win32'
+      ? pathMod.join(projectRoot, '.venv', 'Scripts', 'python.exe')
+      : pathMod.join(projectRoot, '.venv', 'bin', 'python');
+  if (existsSync(venvBin)) {
+    return venvBin;
+  }
+  const pathVar = String(env.PATH || env.Path || '');
+  const delim = platform === 'win32' ? ';' : ':';
+  const candidates = platform === 'win32' ? ['python.exe', 'python3.exe'] : ['python3', 'python'];
+  for (const dir of pathVar.split(delim).filter(Boolean)) {
+    for (const name of candidates) {
+      const full = pathMod.join(dir, name);
+      if (existsSync(full)) return full;
+    }
+  }
+  return platform === 'win32' ? 'python' : 'python3';
+}
+
 class IsolatedWorker {
-  constructor({ key, pythonBin, workerScript, proxyUrl, proxyFingerprint }) {
+  constructor({ key, projectRoot, pythonBin, workerScript, proxyUrl, proxyFingerprint }) {
     this.key = key;
+    this.projectRoot = projectRoot || path.resolve(path.dirname(workerScript), '..');
     this.proxyUrl = proxyUrl || null;
     this.proxyFingerprint = proxyFingerprint;
     this.pythonBin = pythonBin;
@@ -38,9 +70,14 @@ class IsolatedWorker {
       throw Object.assign(new Error('Worker 已被销毁，禁止复用旧实例'), { code: 'WORKER_DESTROYED' });
     }
     if (this.proc && !this.proc.killed) return;
-    if (!fs.existsSync(this.pythonBin)) {
-      throw new Error(`Python 虚拟环境未初始化 (${this.pythonBin})，请先运行 npm run setup:python`);
+    const resolvedBin =
+      this.pythonBin && fs.existsSync(this.pythonBin)
+        ? this.pythonBin
+        : resolvePythonBinary(this.projectRoot);
+    if (path.isAbsolute(resolvedBin) && !fs.existsSync(resolvedBin)) {
+      throw new Error(`Python 虚拟环境未初始化 (${resolvedBin})，请先运行 npm run setup:python`);
     }
+    this.pythonBin = resolvedBin;
     const env = buildIsolatedWorkerEnv(this.proxyUrl);
     const proc = spawn(this.pythonBin, [this.workerScript], {
       env,
@@ -184,7 +221,7 @@ class IsolatedWorker {
 export class WorkerPool {
   constructor(projectRoot, { maxWorkers = 25, idleTtlMs = 15 * 60_000 } = {}) {
     this.projectRoot = projectRoot;
-    this.pythonBin = path.join(projectRoot, '.venv', 'bin', 'python');
+    this.pythonBin = resolvePythonBinary(projectRoot);
     this.workerScript = path.join(projectRoot, 'sidecar', 'muse_worker.py');
     this.maxWorkers = maxWorkers;
     this.idleTtlMs = idleTtlMs;
@@ -227,7 +264,8 @@ export class WorkerPool {
 
     const worker = new IsolatedWorker({
       key: accountRuntime.id,
-      pythonBin: this.pythonBin,
+      projectRoot: this.projectRoot,
+      pythonBin: resolvePythonBinary(this.projectRoot),
       workerScript: this.workerScript,
       proxyUrl: accountRuntime.proxy_url,
       proxyFingerprint: fp,
@@ -250,7 +288,8 @@ export class WorkerPool {
     if (isControlMethod && worker.busy) {
       const ephemeral = new IsolatedWorker({
         key: `${accountRuntime.id}_ctl_${Date.now()}`,
-        pythonBin: this.pythonBin,
+        projectRoot: this.projectRoot,
+        pythonBin: resolvePythonBinary(this.projectRoot),
         workerScript: this.workerScript,
         proxyUrl: accountRuntime.proxy_url,
         proxyFingerprint: this._proxyFp(accountRuntime.proxy_url),
@@ -270,7 +309,8 @@ export class WorkerPool {
   async testProxy(proxyUrl) {
     const worker = new IsolatedWorker({
       key: `probe_${Date.now()}`,
-      pythonBin: this.pythonBin,
+      projectRoot: this.projectRoot,
+      pythonBin: resolvePythonBinary(this.projectRoot),
       workerScript: this.workerScript,
       proxyUrl,
       proxyFingerprint: this._proxyFp(proxyUrl),

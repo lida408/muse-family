@@ -28,12 +28,34 @@ SKIP_TYPES = {"direct", "reject", "reject-drop", "pass", "compatible"}
 
 def _clash_verge_dirs() -> list[str]:
     home = os.path.expanduser("~")
+    appdata = os.environ.get("APPDATA") or ""
+    local_appdata = os.environ.get("LOCALAPPDATA") or ""
+    xdg_data = os.environ.get("XDG_DATA_HOME") or os.path.join(home, ".local", "share")
+    xdg_config = os.environ.get("XDG_CONFIG_HOME") or os.path.join(home, ".config")
     candidates = [
         os.path.join(home, "Library", "Application Support", "io.github.clash-verge-rev.clash-verge-rev"),
+        os.path.join(xdg_data, "io.github.clash-verge-rev.clash-verge-rev"),
+        os.path.join(xdg_config, "io.github.clash-verge-rev.clash-verge-rev"),
+        os.path.join(xdg_config, "clash-verge"),
+        os.path.join(xdg_config, "mihomo"),
         os.path.join(home, ".config", "clash-verge"),
         os.path.join(home, ".config", "mihomo"),
     ]
-    return [d for d in candidates if os.path.isdir(d)]
+    if appdata:
+        candidates.extend([
+            os.path.join(appdata, "io.github.clash-verge-rev.clash-verge-rev"),
+            os.path.join(appdata, "clash-verge"),
+        ])
+    if local_appdata:
+        candidates.append(os.path.join(local_appdata, "io.github.clash-verge-rev.clash-verge-rev"))
+    seen: set[str] = set()
+    out: list[str] = []
+    for d in candidates:
+        real = os.path.realpath(d)
+        if real not in seen and os.path.isdir(d):
+            seen.add(real)
+            out.append(d)
+    return out
 
 
 def _is_usable_proxy(p: Any) -> bool:

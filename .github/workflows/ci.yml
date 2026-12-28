@@ -30,16 +30,18 @@ jobs:
       - name: Setup isolated Python sidecar venv
         run: |
           python3 -m venv .venv
-          .venv/bin/pip install --quiet 'muse-cli>=0.3.34' 'curl-cffi>=0.17'
+          .venv/bin/pip install --quiet 'muse-cli>=0.3.34,<0.5.0' 'curl-cffi>=0.17' 'pyyaml>=6.0'
 
       - name: Syntax check all JS & MJS files
         run: |
-          for f in server/*.mjs web/*.js tests/*.mjs chrome-extension/*.js; do
+          for f in bin/*.mjs server/*.mjs web/*.js tests/*.mjs chrome-extension/*.js; do
             [ -f "$f" ] && node --check "$f"
           done
 
-      - name: Syntax check Python sidecar
-        run: python3 -m py_compile sidecar/muse_worker.py sidecar/clash_profiles.py
+      - name: Syntax & real import check Python sidecar
+        run: |
+          python3 -m py_compile sidecar/muse_worker.py sidecar/clash_profiles.py
+          PYTHONPATH=. .venv/bin/python -c "import yaml, sidecar.clash_profiles, sidecar.muse_worker"
 
       - name: Run test suite (zero npm deps)
         run: npm test

@@ -197,7 +197,17 @@ export function safeEqual(a, b) {
 export function buildIsolatedWorkerEnv(proxyUrl = null) {
   const base = {
     PATH: process.env.PATH || '/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin',
-    HOME: process.env.HOME || '/tmp',
+    HOME: process.env.HOME || process.env.USERPROFILE || '/tmp',
+    ...(process.platform === 'win32'
+      ? {
+          SYSTEMROOT: process.env.SYSTEMROOT || 'C:\\Windows',
+          USERPROFILE: process.env.USERPROFILE || '',
+          APPDATA: process.env.APPDATA || '',
+          LOCALAPPDATA: process.env.LOCALAPPDATA || '',
+          TEMP: process.env.TEMP || process.env.TMP || '',
+          TMP: process.env.TMP || process.env.TEMP || '',
+        }
+      : {}),
     LANG: 'en_US.UTF-8',
     LC_ALL: 'en_US.UTF-8',
     PYTHONIOENCODING: 'utf-8',

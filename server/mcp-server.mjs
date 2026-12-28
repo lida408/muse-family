@@ -265,7 +265,7 @@ rl.on('line', async (line) => {
         result: {
           protocolVersion: params?.protocolVersion || '2024-11-05',
           capabilities: { tools: {} },
-          serverInfo: { name: 'musehub-mcp', version: '1.0.1' },
+          serverInfo: { name: 'musehub-mcp', version: '1.1.0' },
         },
       });
     }

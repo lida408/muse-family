@@ -4,11 +4,15 @@ import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
+import { DatabaseSync } from 'node:sqlite';
 import { Vault, buildIsolatedWorkerEnv, safeEqual } from '../server/vault.mjs';
 import { normalizeMuseCookies, parseBatchAccounts } from '../server/cookies.mjs';
 import { normalizeProxyUrl, detectIpConflicts, interleaveProxiesByRegion, inferLocaleForAccount } from '../server/proxy.mjs';
 import { Store } from '../server/db.mjs';
 import { renderPrompt, extractJsonObject } from '../server/dispatcher.mjs';
+import { resolvePythonBinary } from '../server/worker-pool.mjs';
+import { findMihomoBinary } from '../server/clash-router.mjs';
+import { parseCliArgs } from '../bin/muse-family.mjs';
 import { createMuseHubApp } from '../server/index.mjs';
 
 test('Vault AES-256-GCM encrypts/decrypts and isolates worker env', () => {
@@ -893,6 +897,406 @@ test('v1.0.1 Security & Reliability regressions: fail-closed proxy deletion, emp
     assert.ok(readmeZh.includes('MUSEHUB_URL') && readmeZh.includes('MUSEHUB_TOKEN'));
     assert.ok(!readmeEn.includes('MUSE_HUB_TOKEN') && !readmeZh.includes('MUSE_HUB_TOKEN'));
     assert.ok(readmeEn.includes('muse_check_account') && readmeEn.includes('muse_dispatch_task'));
+  } finally {
+    app.shutdown();
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});
+
+test('v1.1.0 Cross-platform Python/Mihomo resolution, MIT relicensing, npx CLI parser & MCP Registry server.json', () => {
+  const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+
+  // 1. MIT License, package.json (v1.1.0, public, bin, pyyaml>=6.0), and server.json
+  const licenseTxt = fs.readFileSync(path.join(repoRoot, 'LICENSE'), 'utf8');
+  assert.ok(licenseTxt.includes('MIT License'));
+  assert.ok(licenseTxt.includes('Copyright (c) 2026 MuseFamily Contributors'));
+
+  const pkg = JSON.parse(fs.readFileSync(path.join(repoRoot, 'package.json'), 'utf8'));
+  assert.equal(pkg.version, '1.1.0');
+  assert.equal(pkg.license, 'MIT');
+  assert.equal(pkg.private, undefined, 'package.json must NOT be private so npx install works');
+  assert.equal(pkg.bin['muse-family'], './bin/muse-family.mjs');
+  assert.equal(pkg.bin['musefleet-mcp'], './server/mcp-server.mjs');
+  assert.ok(pkg.scripts['setup:python'].includes('pyyaml>=6.0'));
+  assert.ok(pkg.scripts['setup:python'].includes('muse-cli>=0.3.34,<0.5.0'));
+
+  const srvManifest = JSON.parse(fs.readFileSync(path.join(repoRoot, 'server.json'), 'utf8'));
+  assert.equal(srvManifest.name, 'io.github.lida408/muse-family');
+  assert.equal(srvManifest.version, '1.1.0');
+  assert.equal(srvManifest.license, 'MIT');
+  assert.equal(srvManifest.packages[0].transport.type, 'stdio');
+
+  // 2. CLI arg parser (`muse-family`, `muse-family start --port 4500`, `muse-family mcp`, `--help`)
+  assert.deepEqual(parseCliArgs([]), {
+    command: 'start',
+    port: null,
+    help: false,
+    version: false,
+    skipSetup: false,
+    extraArgs: [],
+  });
+  assert.equal(parseCliArgs(['start', '--port', '4567']).port, 4567);
+  assert.equal(parseCliArgs(['--port=4888']).port, 4888);
+  assert.equal(parseCliArgs(['mcp']).command, 'mcp');
+  assert.equal(parseCliArgs(['--help']).help, true);
+
+  // 3. Cross-platform .venv Python binary resolution (win32 vs darwin/linux + fallback)
+  const winVenv = resolvePythonBinary('C:\\MuseFamily', {
+    platform: 'win32',
+    env: { PATH: 'C:\\Python312' },
+    existsSync: (p) => p === 'C:\\MuseFamily\\.venv\\Scripts\\python.exe',
+  });
+  assert.equal(winVenv, 'C:\\MuseFamily\\.venv\\Scripts\\python.exe');
+
+  const winFallback = resolvePythonBinary('C:\\MuseFamily', {
+    platform: 'win32',
+    env: { PATH: 'C:\\Windows\\System32;C:\\Python312' },
+    existsSync: (p) => p === 'C:\\Python312\\python.exe',
+  });
+  assert.equal(winFallback, 'C:\\Python312\\python.exe');
+
+  const winBareFallback = resolvePythonBinary('C:\\MuseFamily', {
+    platform: 'win32',
+    env: { PATH: '' },
+    existsSync: () => false,
+  });
+  assert.equal(winBareFallback, 'python');
+
+  const posixVenv = resolvePythonBinary('/opt/muse-family', {
+    platform: 'linux',
+    env: { PATH: '/usr/bin' },
+    existsSync: (p) => p === '/opt/muse-family/.venv/bin/python',
+  });
+  assert.equal(posixVenv, '/opt/muse-family/.venv/bin/python');
+
+  const posixFallback = resolvePythonBinary('/opt/muse-family', {
+    platform: 'linux',
+    env: { PATH: '' },
+    existsSync: () => false,
+  });
+  assert.equal(posixFallback, 'python3');
+
+  // 4. Cross-platform Mihomo binary discovery (known dirs + PATH across macOS, Linux, Windows)
+  const winMihomo = findMihomoBinary({
+    platform: 'win32',
+    env: { PATH: 'C:\\Tools\\bin;D:\\Mihomo', LOCALAPPDATA: 'C:\\Users\\Dev\\AppData\\Local' },
+    existsSync: (p) => p === 'D:\\Mihomo\\mihomo.exe',
+  });
+  assert.equal(winMihomo, 'D:\\Mihomo\\mihomo.exe');
+
+  const linuxMihomo = findMihomoBinary({
+    platform: 'linux',
+    env: { PATH: '/home/dev/.local/bin:/usr/bin' },
+    existsSync: (p) => p === '/home/dev/.local/bin/verge-mihomo',
+  });
+  assert.equal(linuxMihomo, '/home/dev/.local/bin/verge-mihomo');
+});
+
+test('v1.1.0 0-Account Live 5-Agent Sandbox Demo (POST /api/demo/run), /api/clash/profiles PyYAML check & POST /api/accounts/detect-local', async () => {
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'musehub-demo-'));
+  const fakeHome = fs.mkdtempSync(path.join(os.tmpdir(), 'musehub-home-'));
+  const app = createMuseHubApp({
+    dataDir: tmpDir,
+    port: 0,
+    useKeychain: false,
+    detectLocalEnv: { HOME: fakeHome, USERPROFILE: fakeHome, APPDATA: fakeHome, LOCALAPPDATA: fakeHome, XDG_CONFIG_HOME: fakeHome },
+  });
+  await new Promise((resolve) => app.server.listen(0, '127.0.0.1', resolve));
+  const { port } = app.server.address();
+  const base = `http://127.0.0.1:${port}`;
+  const token = app.store.getApiToken();
+  const headers = { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' };
+
+  try {
+    // 0. Verify 0 accounts exist in SQLite!
+    assert.equal(app.store.listAccounts().length, 0);
+
+    // 1. Track SSE phase transitions on EventHub during 0-account 5-agent demo
+    const observedPhases = [];
+    let batchUpdatedEvents = 0;
+    let taskUpdatedEvents = 0;
+    const origEmit = app.events.emit.bind(app.events);
+    app.events.emit = (evName, payload) => {
+      if (evName === 'batch_updated' && payload?.batch?.captain_state?.phase) {
+        batchUpdatedEvents += 1;
+        const ph = payload.batch.captain_state.phase;
+        if (observedPhases[observedPhases.length - 1] !== ph) observedPhases.push(ph);
+      }
+      if (evName === 'task_updated') {
+        taskUpdatedEvents += 1;
+      }
+      return origEmit(evName, payload);
+    };
+
+    const demoRes = await fetch(`${base}/api/demo/run`, {
+      method: 'POST',
+      headers,
+      body: JSON.stringify({
+        preset: 'saas',
+        lang: 'en',
+        duration_ms: 260,
+      }),
+    });
+    assert.equal(demoRes.status, 200);
+    const demoBody = await demoRes.json();
+    assert.equal(demoBody.ok, true);
+    assert.equal(demoBody.demo, true);
+    assert.ok(demoBody.batch_id.startsWith('bat_'));
+    assert.equal(app.store.listAccounts().length, 0, 'Demo must run with 0 accounts in SQLite');
+
+    const completedDemo = await app.dispatcher.waitForBatch(demoBody.batch_id, 10_000);
+    assert.equal(completedDemo.status, 'completed');
+    assert.equal(completedDemo.mode, 'captain');
+    assert.equal(completedDemo.total_tasks, 5);
+    assert.equal(completedDemo.completed_tasks, 5);
+    assert.deepEqual(
+      completedDemo.tasks.map((t) => t.account_name),
+      ['Nova-Arch', 'Nova-Build', 'Nova-Audit', 'Nova-Growth', 'Nova-QA']
+    );
+    assert.ok(completedDemo.tasks.every((t) => t.reply_text.length > 150), 'All 5 demo agents must deliver rich Markdown');
+    assert.deepEqual(
+      completedDemo.captain_state.rankings.map((r) => r.score),
+      [97, 94, 92, 90, 89]
+    );
+    const winner = completedDemo.tasks.find((t) => t.account_name === 'Nova-Arch');
+    assert.equal(winner.starred, true, 'Top-ranked Nova-Arch (97) must be starred');
+    assert.ok(completedDemo.captain_state.report_markdown.includes('Executive Synthesis'));
+    assert.deepEqual(observedPhases, ['planning', 'executing', 'reviewing', 'synthesizing', 'completed']);
+    assert.ok(batchUpdatedEvents >= 5);
+    assert.ok(taskUpdatedEvents >= 10);
+
+    // Also verify Chinese localized demo (`lang: 'zh'`)
+    const zhDemo = await fetch(`${base}/api/demo/run`, {
+      method: 'POST',
+      headers,
+      body: JSON.stringify({ preset: 'growth', lang: 'zh', duration_ms: 200 }),
+    }).then((r) => r.json());
+    const doneZh = await app.dispatcher.waitForBatch(zhDemo.batch_id, 10_000);
+    assert.equal(doneZh.status, 'completed');
+    assert.ok(doneZh.captain_state.report_markdown.includes('执行摘要'));
+
+    // 2. Verify GET /api/clash/profiles succeeds cleanly with PyYAML installed in .venv
+    const clashRes = await fetch(`${base}/api/clash/profiles`, { headers });
+    assert.equal(clashRes.status, 200);
+    const clashJson = await clashRes.json();
+    assert.ok(Array.isArray(clashJson.profiles), 'Expected profiles array from clash_profiles.py');
+    assert.equal(typeof clashJson.clash.available, 'boolean');
+
+    // 3. POST /api/accounts/detect-local when no browser has a muse.ai session -> clean 0 import
+    const emptyDetect = await fetch(`${base}/api/accounts/detect-local`, {
+      method: 'POST',
+      headers,
+      body: JSON.stringify({ skip_health_check: true }),
+    }).then((r) => r.json());
+    assert.equal(emptyDetect.ok, true);
+    assert.equal(emptyDetect.imported, 0);
+    assert.equal(emptyDetect.message, 'No active muse.ai session detected in local browsers');
+
+    // 4. Create a temporary Firefox profile with an active `.muse.ai` hatch_sess cookie and verify auto-detection!
+    const ffRoot =
+      process.platform === 'darwin'
+        ? path.join(fakeHome, 'Library', 'Application Support', 'Firefox', 'Profiles', 'abc123.default-release')
+        : path.join(fakeHome, 'mozilla', 'firefox', 'abc123.default-release');
+    fs.mkdirSync(ffRoot, { recursive: true });
+    const ffCookieDb = new DatabaseSync(path.join(ffRoot, 'cookies.sqlite'));
+    ffCookieDb.exec(`
+      CREATE TABLE moz_cookies (
+        id INTEGER PRIMARY KEY,
+        originAttributes TEXT NOT NULL DEFAULT '',
+        name TEXT,
+        value TEXT,
+        host TEXT,
+        path TEXT,
+        expiry INTEGER,
+        isSecure INTEGER
+      );
+    `);
+    const futureSec = Math.floor(Date.now() / 1000) + 86400 * 30;
+    ffCookieDb
+      .prepare(
+        `INSERT INTO moz_cookies(originAttributes, name, value, host, path, expiry, isSecure)
+         VALUES('', 'hatch_sess', 'local_detected_browser_sess_987654', '.muse.ai', '/', ?, 1)`
+      )
+      .run(futureSec);
+    ffCookieDb.close();
+
+    const hitDetect = await fetch(`${base}/api/accounts/detect-local`, {
+      method: 'POST',
+      headers,
+      body: JSON.stringify({ skip_health_check: true }),
+    }).then((r) => r.json());
+    assert.equal(hitDetect.ok, true);
+    assert.equal(hitDetect.imported, 1);
+    assert.equal(hitDetect.created, 1);
+    assert.equal(app.store.listAccounts().length, 1);
+    const rawBytes = fs.readFileSync(path.join(tmpDir, 'muse_hub.db'));
+    assert.ok(!rawBytes.includes(Buffer.from('local_detected_browser_sess_987654')), 'Detected cookie must be encrypted at rest');
+  } finally {
+    app.shutdown();
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+    fs.rmSync(fakeHome, { recursive: true, force: true });
+  }
+});
+
+test('v1.1.0 1-Account Multi-Role Captain Mode ([Architect], [Builder], [Reviewer]) & >=3 Direct-IP Batch Safety Guard', async () => {
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'musehub-solo-cap-'));
+  const app = createMuseHubApp({ dataDir: tmpDir, port: 0, useKeychain: false });
+  await new Promise((resolve) => app.server.listen(0, '127.0.0.1', resolve));
+  const { port } = app.server.address();
+  const base = `http://127.0.0.1:${port}`;
+  const token = app.store.getApiToken();
+  const headers = { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' };
+
+  try {
+    const solo = app.store.createAccount({
+      name: 'SoloDev',
+      group_name: 'Main',
+      cookieHeader: 'hatch_sess=solo_account_token_123456',
+      proxyMode: 'direct',
+    });
+
+    // 1. Dry-run Captain Mode with ONLY 1 account works across omitted, empty [], or [solo.id] account_ids!
+    for (const accIds of [undefined, [], [solo.id]]) {
+      const dry = await fetch(`${base}/api/batches`, {
+        method: 'POST',
+        headers,
+        body: JSON.stringify({
+          mode: 'captain',
+          prompt_template: 'Design and verify an authentication microservice',
+          ...(accIds !== undefined ? { account_ids: accIds } : {}),
+          dry_run: true,
+        }),
+      }).then((r) => r.json());
+      assert.equal(dry.singleAccountMultiRole, true);
+      assert.equal(dry.plannedCount, 3);
+      assert.deepEqual(
+        dry.squad.map((s) => s.name),
+        ['[Architect]', '[Builder]', '[Reviewer]']
+      );
+    }
+
+    // 2. Execute 1-Account Multi-Role Captain batch and verify strictly sequential execution + synthesis
+    let activeCalls = 0;
+    let peakCalls = 0;
+    const seenPrompts = [];
+    let callNum = 0;
+    app.pool.callAccount = async (runtime, method, params) => {
+      assert.equal(runtime.id, solo.id);
+      assert.equal(method, 'chat.send');
+      activeCalls += 1;
+      peakCalls = Math.max(peakCalls, activeCalls);
+      await new Promise((r) => setTimeout(r, 15));
+      try {
+        callNum += 1;
+        seenPrompts.push(params.prompt);
+        if (callNum === 1) {
+          // Captain planning step
+          return {
+            session_id: 'solo_cap_plan',
+            reply_text: JSON.stringify({
+              strategy: 'Sequential 3-specialist single-account squad review',
+              naming_rule: 'auth.v1',
+              assignments: [
+                { member: '[Architect]', role: 'System Architect', prompt: '[Architect] Produce auth service architecture blueprint.' },
+                { member: '[Builder]', role: 'Core Builder', prompt: '[Builder] Implement JWT + session rotation handler.' },
+                { member: '[Reviewer]', role: 'Security Reviewer', prompt: '[Reviewer] Audit token replay and CSRF defenses.' },
+              ],
+            }),
+          };
+        }
+        if (callNum >= 2 && callNum <= 4) {
+          const labels = ['Architecture spec ready', 'Implementation code ready', 'Security audit passed'];
+          return {
+            session_id: `solo_role_${callNum}`,
+            reply_text: labels[callNum - 2],
+          };
+        }
+        // Synthesis step (captainMaxRounds = 0 skips review round straight to synthesis)
+        return {
+          session_id: 'solo_cap_plan',
+          reply_text: JSON.stringify({
+            verdict: 'Single-account 3-role review completed',
+            report_markdown: '### Multi-Role Synthesis\nAll 3 specialist roles converged cleanly.',
+            rankings: [
+              { member: '[Architect]', score: 96, note: 'Rock-solid boundaries', adopt: true },
+              { member: '[Builder]', score: 93, note: 'Clean implementation', adopt: false },
+              { member: '[Reviewer]', score: 91, note: 'Caught replay edge case', adopt: false },
+            ],
+          }),
+        };
+      } finally {
+        activeCalls -= 1;
+      }
+    };
+
+    const soloCreate = await fetch(`${base}/api/batches`, {
+      method: 'POST',
+      headers,
+      body: JSON.stringify({
+        mode: 'captain',
+        prompt_template: 'Design and verify an authentication microservice',
+        captain_max_rounds: 0,
+      }),
+    });
+    assert.equal(soloCreate.status, 201);
+    const { batch: soloBatch } = await soloCreate.json();
+    const soloDone = await app.dispatcher.waitForBatch(soloBatch.id, 10_000);
+
+    assert.equal(peakCalls, 1, '1-Account Multi-Role tasks MUST execute sequentially on the solo account');
+    assert.equal(soloDone.status, 'completed');
+    assert.equal(soloDone.captain_state.phase, 'completed');
+    assert.equal(soloDone.captain_state.single_account_multi_role, true);
+    assert.deepEqual(
+      soloDone.tasks.map((t) => t.account_name),
+      ['[Architect]', '[Builder]', '[Reviewer]']
+    );
+    assert.ok(soloDone.tasks[0].prompt.includes('[Architect]'));
+    assert.ok(soloDone.tasks[1].prompt.includes('[Builder]'));
+    assert.ok(soloDone.tasks[2].prompt.includes('[Reviewer]'));
+    assert.equal(soloDone.tasks[0].starred, true);
+    assert.equal(soloDone.tasks[1].starred, false);
+
+    // 3. Add 2 more direct accounts (total 3 direct accounts) -> safety check blocks broadcast unless allowDirectBatch=true
+    const d2 = app.store.createAccount({
+      name: 'Direct-2',
+      cookieHeader: 'hatch_sess=direct_two_token_222222',
+      proxyMode: 'direct',
+    });
+    const d3 = app.store.createAccount({
+      name: 'Direct-3',
+      cookieHeader: 'hatch_sess=direct_three_tok_333333',
+      proxyMode: 'direct',
+    });
+    assert.ok(d2.id && d3.id);
+
+    const blockedRes = await fetch(`${base}/api/batches`, {
+      method: 'POST',
+      headers,
+      body: JSON.stringify({
+        mode: 'broadcast',
+        prompt_template: 'Hello all 3 direct accounts',
+      }),
+    });
+    assert.equal(blockedRes.status, 400);
+    const blockedData = await blockedRes.json();
+    assert.equal(blockedData.code, 'DIRECT_BATCH_SAFETY_GUARD');
+    assert.match(blockedData.error, /Safety Guard/);
+    assert.match(blockedData.error, /安全护栏/);
+
+    // Explicit allowDirectBatch: true overrides the guard cleanly
+    app.pool.callAccount = async (rt) => ({ session_id: `s_${rt.id}`, reply_text: 'ok' });
+    const allowedRes = await fetch(`${base}/api/batches`, {
+      method: 'POST',
+      headers,
+      body: JSON.stringify({
+        mode: 'broadcast',
+        prompt_template: 'Hello with explicit override',
+        allowDirectBatch: true,
+      }),
+    });
+    assert.equal(allowedRes.status, 201);
+    const { batch: allowedBatch } = await allowedRes.json();
+    await app.dispatcher.waitForBatch(allowedBatch.id, 10_000);
   } finally {
     app.shutdown();
     fs.rmSync(tmpDir, { recursive: true, force: true });

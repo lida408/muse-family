@@ -9,18 +9,78 @@ import fs from 'node:fs';
 import net from 'node:net';
 import path from 'node:path';
 import { execFileSync, spawn } from 'node:child_process';
+import { resolvePythonBinary } from './worker-pool.mjs';
 
-export function findMihomoBinary() {
-  const candidates = [
-    process.env.MUSEHUB_MIHOMO_PATH,
-    '/Applications/Clash Verge.app/Contents/MacOS/verge-mihomo',
-    '/Applications/Clash Verge.app/Contents/MacOS/verge-mihomo-alpha',
-    '/opt/homebrew/bin/mihomo',
-    '/usr/local/bin/mihomo',
-  ].filter(Boolean);
-  for (const p of candidates) {
-    if (fs.existsSync(p)) return p;
+export function findMihomoBinary({
+  platform = process.platform,
+  env = process.env,
+  existsSync = fs.existsSync,
+} = {}) {
+  if (env.MUSEHUB_MIHOMO_PATH && existsSync(env.MUSEHUB_MIHOMO_PATH)) {
+    return env.MUSEHUB_MIHOMO_PATH;
   }
+
+  const pathMod = platform === 'win32' ? path.win32 : platform === process.platform ? path : path.posix;
+  const knownCandidates = [];
+
+  if (platform === 'darwin') {
+    knownCandidates.push(
+      '/Applications/Clash Verge.app/Contents/MacOS/verge-mihomo',
+      '/Applications/Clash Verge.app/Contents/MacOS/verge-mihomo-alpha',
+      '/Applications/Mihomo Party.app/Contents/Resources/sidecar/mihomo',
+      '/opt/homebrew/bin/mihomo',
+      '/usr/local/bin/mihomo'
+    );
+  } else if (platform === 'win32') {
+    const localAppData = env.LOCALAPPDATA || '';
+    const progFiles = env.PROGRAMFILES || 'C:\\Program Files';
+    const userProfile = env.USERPROFILE || '';
+    if (localAppData) {
+      knownCandidates.push(
+        pathMod.join(localAppData, 'Programs', 'Clash Verge', 'verge-mihomo.exe'),
+        pathMod.join(localAppData, 'Programs', 'Clash Verge', 'verge-mihomo-alpha.exe'),
+        pathMod.join(localAppData, 'Programs', 'Clash Verge', 'mihomo.exe'),
+        pathMod.join(localAppData, 'Programs', 'Mihomo Party', 'resources', 'sidecar', 'mihomo.exe')
+      );
+    }
+    if (progFiles) {
+      knownCandidates.push(
+        pathMod.join(progFiles, 'Clash Verge', 'verge-mihomo.exe'),
+        pathMod.join(progFiles, 'Clash Verge', 'mihomo.exe')
+      );
+    }
+    if (userProfile) {
+      knownCandidates.push(pathMod.join(userProfile, 'scoop', 'apps', 'mihomo', 'current', 'mihomo.exe'));
+    }
+  } else {
+    knownCandidates.push(
+      '/usr/bin/mihomo',
+      '/usr/local/bin/mihomo',
+      '/usr/bin/verge-mihomo',
+      '/usr/local/bin/verge-mihomo',
+      '/opt/clash-verge/verge-mihomo'
+    );
+  }
+
+  for (const p of knownCandidates) {
+    if (p && existsSync(p)) return p;
+  }
+
+  // Check PATH across macOS, Linux, and Windows
+  const pathVar = String(env.PATH || env.Path || '');
+  const delim = platform === 'win32' ? ';' : ':';
+  const binNames =
+    platform === 'win32'
+      ? ['mihomo.exe', 'verge-mihomo.exe', 'verge-mihomo-alpha.exe', 'mihomo', 'verge-mihomo']
+      : ['mihomo', 'verge-mihomo', 'verge-mihomo-alpha', 'mihomo.exe'];
+
+  for (const dir of pathVar.split(delim).filter(Boolean)) {
+    for (const binName of binNames) {
+      const candidate = pathMod.join(dir, binName);
+      if (existsSync(candidate)) return candidate;
+    }
+  }
+
   return null;
 }
 
@@ -49,7 +109,7 @@ function waitForTcpPort(port, timeoutMs = 6000) {
 export class ClashRouter {
   constructor({ projectRoot, dataDir, events }) {
     this.projectRoot = projectRoot;
-    this.pythonBin = path.join(projectRoot, '.venv', 'bin', 'python');
+    this.pythonBin = resolvePythonBinary(projectRoot);
     this.helperScript = path.join(projectRoot, 'sidecar', 'clash_profiles.py');
     this.runtimeDir = path.join(dataDir, 'mihomo-runtime');
     this.configPath = path.join(this.runtimeDir, 'config.yaml');
@@ -66,6 +126,7 @@ export class ClashRouter {
   }
 
   _runHelper(command, stdinPayload = null) {
+    this.pythonBin = resolvePythonBinary(this.projectRoot);
     const out = execFileSync(this.pythonBin, [this.helperScript, command], {
       input: stdinPayload ? JSON.stringify(stdinPayload) : undefined,
       encoding: 'utf8',
@@ -77,7 +138,14 @@ export class ClashRouter {
   }
 
   listProfiles() {
-    return this._runHelper('list-profiles');
+    try {
+      return this._runHelper('list-profiles');
+    } catch (err) {
+      if (err && err.code === 'ENOENT') {
+        return { profiles: [] };
+      }
+      throw err;
+    }
   }
 
   status() {

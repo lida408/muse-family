@@ -1,0 +1,52 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.lida408/muse-family",
+  "title": "MuseFamily (MuseFleet MCP)",
+  "description": "Local-first multi-agent orchestrator, Captain Mode & MCP server for Meta Muse (muse.ai).",
+  "version": "1.1.0",
+  "license": "MIT",
+  "websiteUrl": "https://lida408.github.io/muse-family/",
+  "repository": {
+    "url": "https://github.com/lida408/muse-family",
+    "source": "github"
+  },
+  "packages": [
+    {
+      "registryType": "npm",
+      "registryBaseUrl": "https://registry.npmjs.org",
+      "identifier": "muse-family",
+      "version": "1.1.0",
+      "runtimeHint": "npx",
+      "packageArguments": [
+        {
+          "type": "positional",
+          "value": "mcp"
+        }
+      ],
+      "transport": {
+        "type": "stdio"
+      },
+      "environmentVariables": [
+        {
+          "name": "MUSEHUB_URL",
+          "description": "Local MuseFamily server URL (loopback 127.0.0.1 / localhost only)",
+          "default": "http://127.0.0.1:4321",
+          "isRequired": false,
+          "isSecret": false
+        },
+        {
+          "name": "MUSEHUB_TOKEN",
+          "description": "Local Bearer API token (auto-read from local AES-256-GCM vault when omitted)",
+          "isRequired": false,
+          "isSecret": true
+        }
+      ]
+    }
+  ],
+  "_meta": {
+    "io.modelcontextprotocol.registry/publisher-provided": {
+      "license": "MIT",
+      "npxCommand": "npx -y github:lida408/muse-family mcp"
+    }
+  }
+}

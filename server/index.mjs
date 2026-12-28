@@ -11,16 +11,18 @@ import crypto from 'node:crypto';
 import fs from 'node:fs';
 import http from 'node:http';
 import path from 'node:path';
+import { execFile } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { Vault, safeEqual } from './vault.mjs';
 import { Store, nowIso } from './db.mjs';
 import { normalizeMuseCookies, parseBatchAccounts } from './cookies.mjs';
 import { normalizeProxyUrl, detectIpConflicts, interleaveProxiesByRegion, inferLocaleForAccount, PROXY_PRESETS } from './proxy.mjs';
 import { EventHub } from './sse.mjs';
-import { WorkerPool } from './worker-pool.mjs';
+import { WorkerPool, resolvePythonBinary } from './worker-pool.mjs';
 import { ChromeManager, findChromeBinary } from './chrome-login.mjs';
 import { Dispatcher } from './dispatcher.mjs';
 import { ClashRouter } from './clash-router.mjs';
+import { startSandboxDemo } from './demo-runner.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const PROJECT_ROOT = path.resolve(__dirname, '..');
@@ -111,11 +113,79 @@ function safePathInside(baseDir, ...segments) {
   return target;
 }
 
+const DETECT_LOCAL_PY_SNIPPET = `
+import json, sys
+try:
+    import muse_cli.browsers as b
+except Exception as e:
+    print(json.dumps({"ok": False, "reason": str(e)}))
+    sys.exit(0)
+
+found = []
+seen = set()
+if b.supported():
+    for bname in ("chrome", "arc", "brave", "edge", "chromium"):
+        try:
+            jar, src = b.read_cookies(bname)
+            sess = next((c["value"] for c in jar if c.get("name") == "hatch_sess" and c.get("value")), None)
+            if sess and sess not in seen:
+                seen.add(sess)
+                found.append({"source": src, "browser": bname, "cookies": jar})
+        except Exception:
+            pass
+try:
+    jar, src = b.read_firefox_cookies()
+    sess = next((c["value"] for c in jar if c.get("name") == "hatch_sess" and c.get("value")), None)
+    if sess and sess not in seen:
+        seen.add(sess)
+        found.append({"source": src, "browser": "firefox", "cookies": jar})
+except Exception:
+    pass
+
+print(json.dumps({"ok": True, "sessions": found}))
+`.trim();
+
+export function detectLocalBrowserSessions({
+  projectRoot = PROJECT_ROOT,
+  env = process.env,
+  timeoutMs = 15_000,
+} = {}) {
+  const pythonBin = resolvePythonBinary(projectRoot, { env });
+  return new Promise((resolve) => {
+    execFile(
+      pythonBin,
+      ['-c', DETECT_LOCAL_PY_SNIPPET],
+      {
+        cwd: projectRoot,
+        env: { ...process.env, ...env, PYTHONIOENCODING: 'utf-8' },
+        timeout: timeoutMs,
+        maxBuffer: 2 * 1024 * 1024,
+      },
+      (err, stdout) => {
+        if (err || !stdout) {
+          resolve({ ok: false, sessions: [] });
+          return;
+        }
+        try {
+          const parsed = JSON.parse(String(stdout).trim());
+          resolve({
+            ok: Boolean(parsed.ok),
+            sessions: Array.isArray(parsed.sessions) ? parsed.sessions : [],
+          });
+        } catch {
+          resolve({ ok: false, sessions: [] });
+        }
+      }
+    );
+  });
+}
+
 export function createMuseHubApp({
   projectRoot = PROJECT_ROOT,
   dataDir = path.join(PROJECT_ROOT, 'data'),
   port = Number(process.env.MUSEHUB_PORT || 4321),
   useKeychain = process.platform === 'darwin',
+  detectLocalEnv = null,
 } = {}) {
   const vault = new Vault(dataDir, { useKeychain }).init();
   const store = new Store(dataDir, vault);
@@ -484,7 +554,7 @@ export function createMuseHubApp({
     try {
       // ---- Public Health Check ----
       if (method === 'GET' && pathname === '/api/health') {
-        return sendJson(res, 200, { ok: true, name: '缪缪世家', version: '1.0.1' });
+        return sendJson(res, 200, { ok: true, name: 'MuseFamily', title_zh: '缪缪世家', version: '1.1.0' });
       }
 
       // ---- Serve Offline Web Console ----
@@ -528,6 +598,26 @@ export function createMuseHubApp({
       if (method === 'GET' && pathname === '/api/events') {
         events.subscribe(req, res);
         return;
+      }
+
+      // ---- 0-Account Instant 5-Agent Live Sandbox Demo ----
+      if (method === 'POST' && pathname === '/api/demo/run') {
+        const body = await readJsonBody(req).catch(() => ({}));
+        const result = startSandboxDemo({
+          store,
+          events,
+          dispatcher,
+          prompt: String(body.prompt || ''),
+          preset: String(body.preset || ''),
+          lang: String(body.lang || 'en').toLowerCase().startsWith('zh') ? 'zh' : 'en',
+          durationMs: body.duration_ms ?? 4800,
+        });
+        return sendJson(res, 200, {
+          ok: true,
+          batch_id: result.batch_id,
+          demo: true,
+          batch: result.batch,
+        });
       }
 
       // ---- Overview ----
@@ -991,6 +1081,100 @@ export function createMuseHubApp({
         events.emit('account.updated', { account: acc });
         checkAccountHealth(acc.id).catch(() => {});
         return sendJson(res, 201, { action: 'created', account: acc });
+      }
+
+      if (method === 'POST' && pathname === '/api/accounts/detect-local') {
+        const body = await readJsonBody(req).catch(() => ({}));
+        const detected = await detectLocalBrowserSessions({
+          projectRoot,
+          env: detectLocalEnv || process.env,
+        });
+        const sessions = Array.isArray(detected.sessions) ? detected.sessions : [];
+        if (sessions.length === 0) {
+          return sendJson(res, 200, {
+            ok: true,
+            imported: 0,
+            created: 0,
+            updated: 0,
+            accounts: [],
+            message: 'No active muse.ai session detected in local browsers',
+          });
+        }
+
+        const created = [];
+        const updated = [];
+        const sources = [];
+        for (const sess of sessions) {
+          let norm;
+          try {
+            norm = normalizeMuseCookies(JSON.stringify(sess.cookies || []));
+          } catch {
+            continue;
+          }
+          const srcLabel = String(sess.source || sess.browser || 'local-browser').trim();
+          const browserShort = String(sess.browser || srcLabel.split(/\s+/)[0] || 'Browser').replace(/[^a-zA-Z0-9_-]/g, '');
+          const dup = store.findAccountByCookieHash(norm.hash);
+          if (dup) {
+            pool.dropAccount(dup.id);
+            const acc = store.updateAccount(dup.id, {
+              cookieHeader: norm.header,
+              cookieHash: norm.hash,
+              cookieExpiresAt: norm.expiresAt,
+              status: 'idle',
+              status_detail: `Refreshed session from ${srcLabel}`,
+            });
+            updated.push(acc);
+            sources.push(srcLabel);
+            events.emit('account.updated', { account: acc });
+            if (!body.skip_health_check) {
+              checkAccountHealth(acc.id).catch(() => {});
+            }
+          } else {
+            const idx = store.listAccounts().length + 1;
+            const prettyBrowser = browserShort ? browserShort[0].toUpperCase() + browserShort.slice(1) : 'Local';
+            const name =
+              (sessions.length === 1 && String(body.name || '').trim()) ||
+              `${prettyBrowser}-${String(idx).padStart(2, '0')}`;
+            const acc = store.createAccount({
+              name,
+              group_name: String(body.group_name || 'Local Browser').trim() || 'Local Browser',
+              notes: `Auto-detected from ${srcLabel}`,
+              cookieHeader: norm.header,
+              cookieHash: norm.hash,
+              cookieExpiresAt: norm.expiresAt,
+            });
+            created.push(acc);
+            sources.push(srcLabel);
+            events.emit('account.updated', { account: acc });
+            if (!body.skip_health_check) {
+              checkAccountHealth(acc.id).catch(() => {});
+            }
+          }
+        }
+
+        const allImported = [...created, ...updated];
+        if (allImported.length === 0) {
+          return sendJson(res, 200, {
+            ok: true,
+            imported: 0,
+            created: 0,
+            updated: 0,
+            accounts: [],
+            message: 'No active muse.ai session detected in local browsers',
+          });
+        }
+
+        events.emit('overview.refresh', {});
+        return sendJson(res, 200, {
+          ok: true,
+          imported: allImported.length,
+          created: created.length,
+          updated: updated.length,
+          sources,
+          accounts: allImported,
+          account: allImported[0],
+          message: `Detected and imported ${allImported.length} muse.ai session(s) from ${sources.join(', ')}`,
+        });
       }
 
       if (method === 'POST' && pathname === '/api/accounts/check-all') {
@@ -1656,6 +1840,7 @@ export function createMuseHubApp({
           expectMedia: Boolean(body.expect_media),
           attachments: Array.isArray(body.attachments) ? body.attachments : [],
           waitSeconds: Number(body.wait_seconds || (body.expect_media ? 480 : 240)),
+          allowDirectBatch: Boolean(body.allowDirectBatch || body.allow_direct_batch),
           dryRun: Boolean(body.dry_run),
         });
         if (body.dry_run) return sendJson(res, 200, batch);
