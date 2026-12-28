@@ -1,33 +1,40 @@
-# MuseFamily (缪缪世家)
+# MuseFamily (MuseFleet MCP · 缪缪世家)
 
-> Local-first, zero-npm-dependency open-source multi-account fleet orchestrator, Autonomous Captain Mode engine, and native stdio MCP server for Meta Muse (muse.ai).
+> Local-first, zero-npm-dependency open-source multi-agent studio, Autonomous Captain Mode engine, and native 10-tool stdio MCP server for Meta Muse (`muse.ai`) — scaling seamlessly from 0 accounts (live 5-agent sandbox) and 1 account (Multi-Role Squad + IDE MCP) to 20+ process-isolated agents.
 
-MuseFamily lets builders, researchers, and creative teams command 10 to 50+ isolated Meta Muse (`muse.ai`) AI agents from a single local workbench (`127.0.0.1:4321`) or directly from **Claude Code**, **Claude Desktop**, **OpenAI Codex**, **Cursor**, and **Antigravity** over Model Context Protocol (`stdio`). Every session cookie stays 100% on the user's machine inside an AES-256-GCM + OS Keychain vault—never uploaded to any third-party SaaS cloud.
+MuseFamily (`MuseFleet MCP`) runs 100% locally on `127.0.0.1:4321` and connects Meta Muse (`muse.ai`) directly to **Claude Code**, **Claude Desktop**, **OpenAI Codex**, **Cursor**, and **Antigravity** over Model Context Protocol (`stdio`). Every session credential stays strictly on the user's machine inside an **AES-256-GCM + OS Keychain** vault — never uploaded to any third-party cloud wrapper.
 
 ## Core Facts
 
+- **Brand & Search Anchors**: `MuseFamily`, `MuseFleet MCP`, `缪缪世家`, `io.github.lida408/muse-family`
 - **Repository**: https://github.com/lida408/muse-family
 - **Website (EN)**: https://lida408.github.io/muse-family/
 - **Website (简体中文)**: https://lida408.github.io/muse-family/zh/
 - **Complete LLM Context**: https://lida408.github.io/muse-family/llms-full.txt
-- **License**: AGPL-3.0-only (Free & Open Source)
-- **Runtime**: Node.js `>= 22.17.0` (built-in `node:sqlite`, `node:http`, `node:crypto`) + isolated Python `3.11+` sidecar (`.venv` with `muse-cli` and `curl-cffi`)
+- **Version**: `1.1.0` (`v1.1.0`)
+- **License**: `MIT` (Permissive Free & Open Source)
+- **1-Command Quickstart (`npx`)**: `npx -y github:lida408/muse-family` (auto-bootstraps isolated Python `.venv` via `uv` or standard `python3 -m venv` fallback and launches `http://127.0.0.1:4321`)
+- **Stdio MCP CLI Command**: `npx -y github:lida408/muse-family mcp` (or `musefleet-mcp` / `node server/mcp-server.mjs`)
+- **Runtime**: Node.js `>= 22.17.0` (built-in `node:sqlite`, `node:http`, `node:crypto`, `node:child_process`) + isolated Python `3.11+` sidecar (`muse-cli>=0.3.34,<0.5.0`, `curl-cffi>=0.17`, `pyyaml>=6.0`)
 - **Third-Party npm Dependencies**: `0` (zero `node_modules` supply-chain surface)
-- **Supported Platforms**: macOS, Linux, Windows
-- **Latest Release**: `v1.0.0` (includes 8 official EN & 中文 vertical demo videos)
+- **Supported Platforms**: macOS, Linux, Windows (cross-platform `.venv/Scripts/python.exe` & `.venv/bin/python` resolution; macOS Keychain with `0600` `.vault.key` fallback on Linux/Windows)
+- **UI Languages**: Full Bilingual English (`EN`) and Simplified Chinese (`中文`) with auto-detect and 1-click toggle
 
-## Key Capabilities
+## Value Across 0, 1, and 2–20+ Accounts
 
-- **Autonomous Captain Mode**: 4-stage local pipeline (Plan -> Parallel Dispatch -> Autonomous Follow-up Review -> 0-100 Scoring & Executive Report) where one Muse agent coordinates a full squad.
-- **Round-2 Inbox-Zero Focus Queue**: Superhuman-style keyboard modal (`Cmd/Ctrl + Enter`) that collects follow-up questions, native Muse option pills, cloud-computer Sentinel approvals, and encrypted credential autofills from 20+ parallel runs into one rapid triage flow.
-- **OS Process & Fail-Closed Network Isolation**: One dedicated Python sidecar process per account, dedicated Chrome `--user-data-dir` synced via CDP `Emulation.setTimezoneOverride` to the proxy's IANA timezone, and fail-closed `socks5h://` routing (never silently falls back to host IP).
-- **IP Purity Radar & Reserve Pool**: Probes Residential/ISP vs. Mobile vs. Datacenter exit IPs, isolates flagged accounts automatically via circuit breaker, preserves 100% of completed deliverables and chat history, and hot-swaps Reserve Pool accounts in one click.
-- **Native Stdio MCP Server (`server/mcp-server.mjs`)**: Exposes 10 structured MCP tools so Claude Code, Claude Desktop, Codex, Cursor, and Antigravity can inspect fleet quotas, run broadcast/shard/captain batches, download generated media, and approve cloud VM actions.
+- **0 Accounts — Instant 5-Agent Live Sandbox (`POST /api/demo/run`)**: Click `⚡ Live 5-Agent Sandbox Demo` at `http://127.0.0.1:4321` to watch Captain Mode plan, execute, review, score (`0–100`), and synthesize 5 specialist agents (`Nova-Arch`, `Nova-Build`, `Nova-Audit`, `Nova-Growth`, `Nova-QA`) over live SSE in ~10 seconds with zero login required.
+- **1 Account — Auto-Detect Browser Login & Multi-Role Squad (`POST /api/accounts/detect-local`)**: Import an existing signed-in local browser `muse.ai` session (Chrome/Arc/Brave/Edge) in 1 click, run **Single-Account Multi-Role Squad** (`Architect · Builder · Reviewer`) in Captain Mode, or call Meta Muse from Claude Code / Codex / Cursor via stdio MCP.
+- **2–20+ Accounts — Process-Isolated Multi-Agent Studio**: Dedicated OS-level Python sidecar process per agent, AES-256-GCM encrypted vault, Superhuman-style Round-2 Inbox-Zero Focus Queue (`Cmd/Ctrl + Enter`), Standby Reserve Pool hot-swap with 100% SQLite deliverable retention, and fail-closed `socks5h://` isolated session routing with CDP IANA timezone sync.
+
+## Native Stdio MCP Server (`server/mcp-server.mjs` / `musefleet-mcp`)
+
+Exposes 10 structured JSON-RPC 2.0 `stdio` tools (`protocolVersion: 2024-11-05`, Official MCP Registry manifest `server.json`):
+`muse_list_accounts`, `muse_check_account`, `muse_refresh_quotas`, `muse_dispatch_task`, `muse_dispatch_batch`, `muse_get_batch`, `muse_list_batches`, `muse_export_batch`, `muse_list_approvals`, and `muse_decide_approval`.
 
 ## Documentation & Resources
 
-- [English README](https://github.com/lida408/muse-family/blob/main/README.md): Overview, security invariants, quick start, and MCP setup.
-- [Chinese README (简体中文)](https://github.com/lida408/muse-family/blob/main/README_ZH.md): 中文完整介绍、架构说明与 3 分钟上手指南。
-- [Official Launch Films (v1.0.0)](https://github.com/lida408/muse-family/releases/tag/v1.0.0): 4 visual styles x bilingual (8 vertical 1080p MP4 showcase videos).
-- [Full Technical Reference for LLMs](https://lida408.github.io/muse-family/llms-full.txt): Complete MCP schemas, comparisons, architecture details, and bilingual FAQ.
-- [GitHub Discussions](https://github.com/lida408/muse-family/discussions): Architectural deep dives, Q&A, and community workflows.
+- [English README](https://github.com/lida408/muse-family/blob/main/README.md): 1-command `npx` quickstart, 0/1/20+ account workflows, architecture, and MCP config.
+- [Chinese README (简体中文)](https://github.com/lida408/muse-family/blob/main/README_ZH.md): 中文完整介绍、一行命令上手、单号多角色与团队隔离架构说明。
+- [Live English Docs & Inline Video Demo](https://lida408.github.io/muse-family/): Interactive feature tour, inline 1080p workflow video, and copyable MCP config.
+- [Live Chinese Docs (中文官网)](https://lida408.github.io/muse-family/zh/): 中文交互功能导览与内嵌实机演示视频。
+- [Full Technical Reference for LLMs](https://lida408.github.io/muse-family/llms-full.txt): Complete MCP schemas, CLI flags, API contracts, security invariants, and bilingual FAQ.
