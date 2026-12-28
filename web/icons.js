@@ -94,13 +94,14 @@ export function stripAllEmoji(str) {
 
 export function presetIconName(title = '') {
   const s = String(title || '');
-  if (/视频|出片|Video|分镜/i.test(s)) return 'film';
-  if (/Skill|SOP|记忆/i.test(s)) return 'brain';
-  if (/赛马|方案|创意/i.test(s)) return 'spark';
-  if (/定时|哨兵|巡检/i.test(s)) return 'radar';
-  if (/Spaces|互动|看板/i.test(s)) return 'palette';
-  if (/最优|默认|直接干/i.test(s)) return 'play';
-  if (/换个|重写/i.test(s)) return 'refresh';
-  if (/停手|进度/i.test(s)) return 'stopCircle';
+  if (/视频|出片|Video|Storyboard|Creative|分镜/i.test(s)) return 'film';
+  if (/Skill|SOP|记忆|Install/i.test(s)) return 'brain';
+  if (/Audit|Security|SaaS|架构|审计/i.test(s)) return 'shieldCheck';
+  if (/赛马|方案|创意|Proposal|Angle/i.test(s)) return 'spark';
+  if (/定时|哨兵|巡检|Sentinel|Monitor|Competitor|Growth/i.test(s)) return 'radar';
+  if (/Spaces|互动|看板|Interactive|Builder/i.test(s)) return 'palette';
+  if (/最优|默认|直接干|直接执行|Proceed|Render/i.test(s)) return 'play';
+  if (/换个|重写|Reframe|Rewrite/i.test(s)) return 'refresh';
+  if (/停手|暂停|进度|Pause/i.test(s)) return 'stopCircle';
   return 'spark';
 }

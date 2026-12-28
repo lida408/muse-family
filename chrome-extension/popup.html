@@ -1,28 +1,34 @@
 <!doctype html>
-<html lang="zh-CN">
+<html lang="en">
 <head>
   <meta charset="utf-8" />
-  <title>缪缪世家 · 导号助手</title>
+  <title>MuseFamily Session Bridge</title>
   <style>
-    body { font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif; width: 300px; padding: 16px; background: #FAF9F5; color: #1F1E1D; margin: 0; }
-    h3 { margin: 0 0 12px; font-size: 16px; font-family: "Songti SC", Georgia, serif; letter-spacing: 0.02em; }
-    label { display: block; font-size: 12px; color: #6B6860; margin: 9px 0 4px; }
+    body { font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", sans-serif; width: 320px; padding: 16px; background: #FAF9F5; color: #1F1E1D; margin: 0; }
+    .head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 12px; }
+    h3 { margin: 0; font-size: 15.5px; font-family: "Iowan Old Style", Georgia, "Songti SC", serif; letter-spacing: 0.01em; }
+    .lang-pill { border: 1px solid #E5E1D8; background: #FFFFFF; color: #54514A; border-radius: 999px; padding: 3px 9px; font-size: 11.5px; cursor: pointer; font-weight: 600; width: auto; margin: 0; }
+    .lang-pill:hover { background: #EFECE3; color: #1F1E1D; }
+    label { display: block; font-size: 12px; color: #6B6860; margin: 9px 0 4px; font-weight: 500; }
     input { width: 100%; box-sizing: border-box; padding: 8px 10px; border-radius: 9px; border: 1px solid #E5E1D8; background: #FFFFFF; color: #1F1E1D; font-size: 12.5px; outline: none; }
     input:focus { border-color: #C96442; }
-    button { width: 100%; margin-top: 14px; padding: 10px; border: none; border-radius: 10px; background: #C96442; color: #fff; font-weight: 600; cursor: pointer; font-size: 13px; }
-    button:hover { background: #B85635; }
-    #status { margin-top: 10px; font-size: 12px; line-height: 1.45; min-height: 18px; color: #6B6860; word-break: break-all; }
+    #btn { width: 100%; margin-top: 14px; padding: 10px; border: none; border-radius: 10px; background: #C96442; color: #fff; font-weight: 600; cursor: pointer; font-size: 13px; }
+    #btn:hover { background: #B85635; }
+    #status { margin-top: 10px; font-size: 12px; line-height: 1.45; min-height: 18px; color: #6B6860; word-break: break-word; }
   </style>
 </head>
 <body>
-  <h3>缪缪世家 · 一键导号</h3>
-  <label>本机地址（仅限 127.0.0.1）</label>
+  <div class="head">
+    <h3 id="lbl-title">MuseFamily Session Bridge</h3>
+    <button type="button" class="lang-pill" id="btn-lang">EN / 中文</button>
+  </div>
+  <label id="lbl-url">Local Studio URL (127.0.0.1 only)</label>
   <input id="url" value="http://127.0.0.1:4321" />
-  <label>本机 API Token（在「网络与设置」复制）</label>
+  <label id="lbl-token">Local API Token (Network &amp; Settings → Security &amp; MCP)</label>
   <input id="token" type="password" placeholder="mh_..." />
-  <label>成员昵称（例如：01 / 主力号）</label>
-  <input id="name" placeholder="留空则自动编号" />
-  <button id="btn">一键导入到「缪缪世家」</button>
+  <label id="lbl-name">Agent Alias (optional, e.g. Agent-01 / Primary)</label>
+  <input id="name" placeholder="Auto-numbered if left blank" />
+  <button id="btn">Sync Session to MuseFamily</button>
   <div id="status"></div>
   <script src="popup.js"></script>
 </body>
